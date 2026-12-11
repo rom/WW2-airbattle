@@ -1,0 +1,12 @@
+/usr/local/bin/ww2-airbattle			--	gen_context(system_u:object_r:ww2air_exec_t,s0)
+
+/etc/ww2-airbattle(/.*)?				gen_context(system_u:object_r:ww2air_etc_t,s0)
+/etc/ww2-airbattle/tls(/.*)?				gen_context(system_u:object_r:ww2air_cert_t,s0)
+
+/var/lib/ww2-airbattle(/.*)?				gen_context(system_u:object_r:ww2air_var_lib_t,s0)
+/var/lib/ww2-airbattle/acme(/.*)?			gen_context(system_u:object_r:ww2air_acme_t,s0)
+
+/etc/systemd/system/ww2-airbattle\.service	--	gen_context(system_u:object_r:ww2air_unit_file_t,s0)
+/etc/systemd/system/ww2-airbattle-certs-reload\..*	--	gen_context(system_u:object_r:ww2air_unit_file_t,s0)
+/usr/lib/systemd/system/ww2-airbattle\.service	--	gen_context(system_u:object_r:ww2air_unit_file_t,s0)
+/usr/lib/systemd/system/ww2-airbattle-certs-reload\..*	--	gen_context(system_u:object_r:ww2air_unit_file_t,s0)
