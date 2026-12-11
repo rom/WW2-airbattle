@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="squadron">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1d2214">
+<meta name="description" content="WW2 Air Battle: a vertical-scrolling Second World War air combat arcade game. Fly for the USA, Germany or Japan over the Pacific or Europe through 40 missions.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>WW2 Air Battle</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/black-ops-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="WW2 Air Battle game screen"></canvas>
+  <div id="crt" aria-hidden="true"></div>
+
+  <div id="touch" hidden>
+    <button id="touch-pause" class="tb small" aria-label="Pause">❚❚</button>
+    <div id="pad-buttons">
+      <button class="tb" data-act="special" aria-label="Rocket salvo">RKT</button>
+      <button class="tb" data-act="roll" aria-label="Evasive roll">ROLL</button>
+      <button class="tb big" data-act="bomb" aria-label="Drop bombs">BOMB</button>
+    </div>
+  </div>
+
+  <div id="screens"></div>
+  <div id="boot"><div class="spin"></div>WW2 Air Battle</div>
+  <div id="toast" role="status" aria-live="polite"></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

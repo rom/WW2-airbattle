@@ -1,0 +1,19 @@
+# Triggered by ww2-airbattle-certs-reload.path. "systemctl reload" sends SIGHUP
+# (ExecReload= of ww2-airbattle.service); the server swaps the certificate for new
+# handshakes without dropping open connections. Does nothing when ww2-airbattle is
+# not running.
+[Unit]
+Description=Reload the ww2-airbattle TLS certificate
+Documentation=file:///usr/local/share/doc/ww2-airbattle/SECURITY.md
+After=ww2-airbattle.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl try-reload-or-restart --no-block ww2-airbattle.service
+# This helper only talks to PID 1 over D-Bus.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX

@@ -1,0 +1,122 @@
+## <summary>WW2 Air Battle (ww2air) vertical-scrolling WW2 air combat game server.</summary>
+
+########################################
+## <summary>
+##	Execute ww2air in the ww2air domain.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed to transition.</summary>
+## </param>
+#
+interface(`ww2air_domtrans',`
+	gen_require(`
+		type ww2air_t, ww2air_exec_t;
+	')
+
+	corecmd_search_bin($1)
+	domtrans_pattern($1, ww2air_exec_t, ww2air_t)
+')
+
+########################################
+## <summary>
+##	Read the ww2air configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`ww2air_read_config',`
+	gen_require(`
+		type ww2air_etc_t;
+	')
+
+	files_search_etc($1)
+	read_files_pattern($1, ww2air_etc_t, ww2air_etc_t)
+	list_dirs_pattern($1, ww2air_etc_t, ww2air_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for ww2air
+##	(e.g. a certbot deploy hook domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`ww2air_manage_certs',`
+	gen_require(`
+		type ww2air_etc_t, ww2air_cert_t;
+	')
+
+	list_dirs_pattern($1, ww2air_etc_t, ww2air_etc_t)
+	manage_files_pattern($1, ww2air_cert_t, ww2air_cert_t)
+')
+
+########################################
+## <summary>
+##	Write ACME HTTP-01 challenge files into the ww2air webroot.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`ww2air_manage_acme',`
+	gen_require(`
+		type ww2air_var_lib_t, ww2air_acme_t;
+	')
+
+	files_search_var_lib($1)
+	search_dirs_pattern($1, ww2air_var_lib_t, ww2air_var_lib_t)
+	manage_dirs_pattern($1, ww2air_acme_t, ww2air_acme_t)
+	manage_files_pattern($1, ww2air_acme_t, ww2air_acme_t)
+')
+
+########################################
+## <summary>
+##	Manage the ww2air service with systemctl.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`ww2air_systemctl',`
+	gen_require(`
+		type ww2air_t, ww2air_unit_file_t;
+	')
+
+	systemd_exec_systemctl($1)
+	init_reload_services($1)
+	allow $1 ww2air_unit_file_t:file read_file_perms;
+	allow $1 ww2air_unit_file_t:service manage_service_perms;
+	ps_process_pattern($1, ww2air_t)
+')
+
+########################################
+## <summary>
+##	All of the rules required to administrate
+##	an ww2air environment.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+## <param name="role">
+##	<summary>Role allowed access.</summary>
+## </param>
+#
+interface(`ww2air_admin',`
+	gen_require(`
+		type ww2air_t, ww2air_etc_t, ww2air_cert_t;
+		type ww2air_var_lib_t, ww2air_acme_t;
+	')
+
+	allow $1 ww2air_t:process { ptrace signal_perms };
+	ps_process_pattern($1, ww2air_t)
+
+	files_search_etc($1)
+	admin_pattern($1, { ww2air_etc_t ww2air_cert_t })
+	files_search_var_lib($1)
+	admin_pattern($1, { ww2air_var_lib_t ww2air_acme_t })
+
+	ww2air_systemctl($1)
+')
