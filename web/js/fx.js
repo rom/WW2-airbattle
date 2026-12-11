@@ -173,9 +173,19 @@ export class FX {
     this.add({ kind: 'fire', x, y, vx: (Math.random() - 0.5) * 20, vy: 70, size: 7 + Math.random() * 4, grow: -10, life: 0.3, layer: 1 });
   }
   /** Foam behind a ship (ground layer). */
-  wake(x, y, w) {
-    this.add({ kind: 'water', x: x + (Math.random() - 0.5) * w, y, vx: (Math.random() - 0.5) * 16, vy: 0, size: 4 + Math.random() * 4 + w * 0.2, grow: 10 + w * 0.4, life: 1.6 + w * 0.02,
-      layer: 0, a: 0.45, var: (Math.random() * 2) | 0, rot: Math.random() * TAU, fadeIn: true });
+  /** Foam behind a ship. With a heading a, two arms spread out as a V. */
+  wake(x, y, w, a) {
+    if (a == null) {
+      this.add({ kind: 'water', x: x + (Math.random() - 0.5) * w, y, vx: (Math.random() - 0.5) * 16, vy: 0, size: 4 + Math.random() * 4 + w * 0.2, grow: 10 + w * 0.4, life: 1.6 + w * 0.02,
+        layer: 0, a: 0.45, var: (Math.random() * 2) | 0, rot: Math.random() * TAU, fadeIn: true });
+      return;
+    }
+    const px = -Math.sin(a), py = Math.cos(a);
+    for (const side of [-1, 1]) {
+      const v = 8 + Math.random() * 10 + w * 0.3;
+      this.add({ kind: 'water', x: x + px * side * w * 0.4, y: y + py * side * w * 0.4, vx: px * side * v, vy: py * side * v, size: 2.5 + Math.random() * 2 + w * 0.12, grow: 5 + w * 0.22, life: 1.1 + w * 0.015,
+        layer: 0, a: 0.32, var: (Math.random() * 2) | 0, rot: Math.random() * TAU, fadeIn: true });
+    }
   }
   muzzle(x, y, s = 1) {
     this.add({ kind: 'flash', x, y, size: 7 * s, grow: 10, life: 0.05, layer: 1, a: 0.9 });

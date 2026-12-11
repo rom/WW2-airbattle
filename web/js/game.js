@@ -759,9 +759,9 @@ export class Game {
     // wake
     if (!u.submerged && this.r.chance(dt * (u.arch === 'pt' ? 30 : 16))) {
       const sx = u.x - Math.cos(u.a) * u.len * 0.45, sy = u.y - Math.sin(u.a) * u.len * 0.45;
-      this.fx.wake(sx, sy, u.beam * 0.8);
+      this.fx.wake(sx, sy, u.beam * 0.8, u.a);
     }
-    if (u.arch === 'pt' && this.r.chance(dt * 20)) this.fx.wake(u.x - Math.cos(u.a) * u.len * 0.3, u.y - Math.sin(u.a) * u.len * 0.3, 10);
+    if (u.arch === 'pt' && this.r.chance(dt * 20)) this.fx.wake(u.x - Math.cos(u.a) * u.len * 0.3, u.y - Math.sin(u.a) * u.len * 0.3, 10, u.a);
     // funnel smoke
     for (const s of u.stacks) if (this.r.chance(dt * 4)) {
       const [sx, sy] = this.localToWorld(u, s.x, s.y);

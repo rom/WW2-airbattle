@@ -1,19 +1,35 @@
 {
   "id": "ww2-airbattle",
   "title": "WW2 Air Battle",
-  "tagline": "Forty streets. One champion.",
-  "description": "A 2D street-fighting game in the classic arcade style: quarter circles and dragon punches, chains, juggles, supers and dizzies. Twenty fighters, forty levels with a boss every ten and the Overlord at level 40. Every win makes your fighter stronger.",
-  "genre": "Fighting",
-  "color": "#ff3fa4",
+  "tagline": "Forty missions. One ace.",
+  "description": "A vertical-scrolling Second World War air combat shooter in the classic arcade style. Fly for the USA (P-38 over the Pacific, P-51 over Europe), Germany (Bf 109) or Japan (A6M Zero) against fighters, bombers, tanks, flak, trains and battle fleets. Forty missions per campaign with a boss every ten and a megaboss at mission 40; every mission won makes your pilot stronger.",
+  "genre": "Shoot 'em up",
+  "color": "#d9b45a",
   "cover": "ww2-airbattle.jpg",
-  "players": "1-2",
-  "tags": ["fighting", "40 levels", "20 fighters", "6 difficulties", "2 players"],
+  "players": "1",
+  "tags": [
+    "shoot 'em up",
+    "vertical scroller",
+    "40 levels",
+    "4 campaigns",
+    "6 difficulties"
+  ],
   "command": "ww2-airbattle",
-  "args": ["-listen", "{address}", "-port", "{port}", "-data-dir", "{data}", "-trust-proxy-headers=true"],
+  "args": [
+    "-listen",
+    "{address}",
+    "-port",
+    "{port}",
+    "-data-dir",
+    "{data}",
+    "-trust-proxy-headers=true"
+  ],
   "healthPath": "/healthz",
   "idleStop": "30m",
   "highScores": {
-    "paths": ["/api/scores?difficulty=all"],
+    "paths": [
+      "/api/scores?difficulty=all"
+    ],
     "list": "entries",
     "name": "name",
     "score": "score",
@@ -22,22 +38,40 @@
     "submitPath": "/api/scores"
   },
   "controls": [
-    { "keys": "← → ↑ ↓ / W A S D", "action": "Walk, jump, crouch; hold back to block" },
-    { "keys": "Z X / U I", "action": "Light / heavy punch" },
-    { "keys": "C V / J K", "action": "Light / heavy kick" },
-    { "keys": "B / L", "action": "Special assist (SP + direction)" },
-    { "keys": "↓↘→ + punch", "action": "Special moves (see the in-game move list)" },
-    { "keys": "Enter / Esc", "action": "Pause" }
+    {
+      "keys": "← → ↑ ↓ / W A S D",
+      "action": "Fly"
+    },
+    {
+      "keys": "Space / Z",
+      "action": "Fire (auto-fire is on by default)"
+    },
+    {
+      "keys": "X",
+      "action": "Drop bombs on ground and naval targets"
+    },
+    {
+      "keys": "C",
+      "action": "Evasive roll"
+    },
+    {
+      "keys": "V",
+      "action": "Rocket salvo (clears enemy bullets)"
+    },
+    {
+      "keys": "Enter / Esc",
+      "action": "Pause"
+    }
   ],
   "keys": {
     "up": "ArrowUp",
     "down": "ArrowDown",
     "left": "ArrowLeft",
     "right": "ArrowRight",
-    "a": "KeyC",
-    "b": "KeyV",
-    "x": "KeyZ",
-    "y": "KeyX",
+    "a": "KeyZ",
+    "b": "KeyX",
+    "x": "KeyC",
+    "y": "KeyV",
     "start": "Enter",
     "select": "Escape"
   },
@@ -45,6 +79,8 @@
   "source": {
     "repo": "https://github.com/rom/ww2-airbattle",
     "build": "make build",
-    "install": ["bin/ww2-airbattle:ww2-airbattle"]
+    "install": [
+      "bin/ww2-airbattle:ww2-airbattle"
+    ]
   }
 }

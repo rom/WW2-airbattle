@@ -239,6 +239,11 @@ table.scores tr.me td { background: color-mix(in srgb, var(--accent) 25%, transp
 #pad-buttons { position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 #touch-pause { position: absolute; top: max(10px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); width: 46px; height: 46px; min-width: 46px; min-height: 46px; font-size: 14px; border-radius: 10px; }
 
+@media (orientation: portrait) {
+  #pad-buttons { bottom: calc(max(16px, env(safe-area-inset-bottom)) + 52px); }
+  #touch-pause { top: calc(max(10px, env(safe-area-inset-top)) + 46px); }
+}
+
 /* --- toast --------------------------------------------------------------------------------------------- */
 #toast { position: absolute; left: 50%; bottom: calc(var(--u) * 2); transform: translate(-50%, 30px); opacity: 0; transition: .25s; pointer-events: none;
   background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .5em 1em; font-size: calc(var(--u) * 0.8); max-width: 90vw; text-align: center; }

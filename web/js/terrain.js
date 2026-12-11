@@ -16,7 +16,7 @@
 // Details sit on a global grid hashed by cell, so things that cross a chunk
 // border are drawn identically on both sides.
 
-import { makeNoise, hash, rng, clamp, lerp, TAU } from './util.js';
+import { makeNoise, hash, rng, clamp, lerp, smooth, TAU } from './util.js';
 
 export const CHUNK = 512;
 const CELL = 2.5; // world units per pixel in the pixel pass
@@ -60,8 +60,9 @@ function landColour(pal, s, nA, nB, x, y, t, out) {
   let r, g, b;
   switch (pal) {
     case 'tropical': {
-      if (s < 0.22) { r = 230; g = 212; b = 156; } // beach
-      else { const k = clamp((s - 0.22) * 1.4, 0, 1); r = lerp(110, 46, k) + nA * 20; g = lerp(150, 104, k) + nA * 24; b = lerp(70, 44, k); }
+      // beach, blended softly into the vegetation
+      const k = clamp((s - 0.22) * 1.4, 0, 1), v = clamp((s - 0.18) / 0.07, 0, 1);
+      r = lerp(230, lerp(110, 46, k) + nA * 20, v); g = lerp(212, lerp(150, 104, k) + nA * 24, v); b = lerp(156, lerp(70, 44, k), v);
       break;
     }
     case 'jungle': { const k = nA; r = 34 + k * 30; g = 82 + k * 42 + nB * 14; b = 34 + k * 14; break; }
@@ -270,8 +271,22 @@ export class Terrain {
     c.ready = true;
   }
 
-  /** Colour of one ground pixel of biome with land score s into out. */
+  /**
+   * Colour of one ground pixel of biome with land score s into out. Pixels
+   * on the shore line mix the land and water colours by coverage, so the
+   * upscaled coast is smooth instead of stair-stepped.
+   */
   colour(biome, s, x, gy, nA, nB, shadeV, out) {
+    const e = clamp(Math.abs(shadeV) * 0.6, 0.004, 0.4); // ~ score change across one pixel
+    if (Math.abs(s) >= e) { this.colourRaw(biome, s, x, gy, nA, nB, shadeV, out); return; }
+    const land = 0.5 + s / (2 * e);
+    this.colourRaw(biome, 0.0001, x, gy, nA, nB, shadeV, out);
+    const r = out[0], g = out[1], b = out[2];
+    this.colourRaw(biome, -0.0001, x, gy, nA, nB, shadeV, out);
+    out[0] = lerp(out[0], r, land); out[1] = lerp(out[1], g, land); out[2] = lerp(out[2], b, land);
+  }
+
+  colourRaw(biome, s, x, gy, nA, nB, shadeV, out) {
     let r, g, b;
     if (s < 0) {
       const pal = PALETTES[biome.water === 'sea' ? this.theatre : biome.water];
@@ -281,7 +296,7 @@ export class Terrain {
       const kk = k < 0.12 ? k / 0.12 : (k - 0.12) / 0.88;
       r = lerp(A[0], B[0], kk); g = lerp(A[1], B[1], kk); b = lerp(A[2], B[2], kk);
       const w = (nB - 0.5) * 16; r += w * 0.4; g += w * 0.7; b += w;
-      if (d < 0.05) { r = lerp(pal.foam[0], r, d / 0.05); g = lerp(pal.foam[1], g, d / 0.05); b = lerp(pal.foam[2], b, d / 0.05); }
+      if (d < 0.16) { const f = smooth(d / 0.16) * 0.35 + 0.65 * (d / 0.16); r = lerp(pal.foam[0], r, f); g = lerp(pal.foam[1], g, f); b = lerp(pal.foam[2], b, f); }
     } else {
       const pal = this.landOf(biome);
       landColour(pal, s, nA, nB, x, gy, this, out);
