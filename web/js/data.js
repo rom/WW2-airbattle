@@ -17,12 +17,12 @@ export const DIFFICULTY_IDS = ['supereasy', 'easy', 'normal', 'hard', 'superhard
  *  score        score multiplier
  */
 export const DIFFICULTIES = {
-  supereasy: { name: 'Super Easy', blurb: 'A training flight. Slow bullets, tough plane, unlimited continues.', enemyHp: 0.55, fire: 0.35, bullet: 0.62, damage: 0.35, density: 0.6, aim: 0.0, lives: 5, continues: Infinity, score: 0.5, color: '#6ee7a8' },
-  easy: { name: 'Easy', blurb: 'Fewer enemies and gentle fire. Good for learning the campaign.', enemyHp: 0.75, fire: 0.6, bullet: 0.78, damage: 0.6, density: 0.8, aim: 0.15, lives: 4, continues: 9, score: 0.75, color: '#9be76e' },
-  normal: { name: 'Normal', blurb: 'The intended experience.', enemyHp: 1, fire: 1, bullet: 1, damage: 1, density: 1, aim: 0.35, lives: 3, continues: 5, score: 1, color: '#ffd23f' },
-  hard: { name: 'Hard', blurb: 'Aces lead their shots. Bring your best.', enemyHp: 1.3, fire: 1.35, bullet: 1.12, damage: 1.3, density: 1.15, aim: 0.6, lives: 3, continues: 3, score: 1.5, color: '#ff9f43' },
-  superhard: { name: 'Super Hard', blurb: 'Dense flak, fast bullets, few continues.', enemyHp: 1.65, fire: 1.75, bullet: 1.25, damage: 1.65, density: 1.3, aim: 0.8, lives: 2, continues: 2, score: 2, color: '#ff5f5f' },
-  insane: { name: 'Insane', blurb: 'One life. No continues. The whole sky wants you dead.', enemyHp: 2.2, fire: 2.4, bullet: 1.4, damage: 2.3, density: 1.5, aim: 1.0, lives: 1, continues: 0, score: 3, color: '#ff2fd0' },
+  supereasy: { name: 'Super Easy', blurb: 'A training flight. Slow bullets, tough plane, unlimited continues.', enemyHp: 0.55, fire: 0.35, bullet: 0.5, damage: 0.35, density: 0.6, aim: 0.0, lives: 5, continues: Infinity, score: 0.5, color: '#6ee7a8' },
+  easy: { name: 'Easy', blurb: 'Fewer enemies and gentle fire. Good for learning the campaign.', enemyHp: 0.75, fire: 0.55, bullet: 0.65, damage: 0.6, density: 0.8, aim: 0.15, lives: 4, continues: 9, score: 0.75, color: '#9be76e' },
+  normal: { name: 'Normal', blurb: 'The intended experience: enemies lead their shots.', enemyHp: 1, fire: 1.1, bullet: 1, damage: 1, density: 1, aim: 0.55, lives: 3, continues: 5, score: 1, color: '#ffd23f' },
+  hard: { name: 'Hard', blurb: 'Sharp shooting, tougher enemies. Bring your best.', enemyHp: 1.3, fire: 1.5, bullet: 1.12, damage: 1.4, density: 1.15, aim: 0.8, lives: 3, continues: 3, score: 1.5, color: '#ff9f43' },
+  superhard: { name: 'Super Hard', blurb: 'Dense flak, fast bullets, few continues.', enemyHp: 1.65, fire: 1.95, bullet: 1.25, damage: 1.8, density: 1.3, aim: 0.95, lives: 2, continues: 2, score: 2, color: '#ff5f5f' },
+  insane: { name: 'Insane', blurb: 'One life. No continues. The whole sky wants you dead.', enemyHp: 2.2, fire: 2.6, bullet: 1.4, damage: 2.5, density: 1.5, aim: 1.0, lives: 1, continues: 0, score: 3, color: '#ff2fd0' },
 };
 
 /** Pilot ranks, by experience points (the server keeps the same list). */
@@ -123,29 +123,29 @@ export const ROSTERS = {
  */
 export const UNITS = {
   // air
-  fighter: { kind: 'air', hp: 3, score: 100, r: 18, speed: 210, weapon: { type: 'aimed', n: 1, every: 2.4, speed: 230 } },
-  ace: { kind: 'air', hp: 9, score: 450, r: 19, speed: 240, weapon: { type: 'burst', n: 3, every: 1.8, speed: 260 } },
-  jet: { kind: 'air', hp: 7, score: 350, r: 20, speed: 380, weapon: { type: 'aimed', n: 2, every: 1.6, speed: 300 } },
-  dive: { kind: 'air', hp: 6, score: 220, r: 21, speed: 170, weapon: { type: 'spread', n: 3, every: 2.8, speed: 200 } },
-  torpedo: { kind: 'air', hp: 8, score: 260, r: 23, speed: 160, weapon: { type: 'aimed', n: 1, every: 2.2, speed: 220 } },
-  medium: { kind: 'air', hp: 26, score: 900, r: 40, speed: 95, weapon: { type: 'turrets', n: 2, every: 1.6, speed: 210 } },
-  heavy: { kind: 'air', hp: 70, score: 2200, r: 62, speed: 70, weapon: { type: 'turrets', n: 4, every: 1.3, speed: 210 } },
-  transport: { kind: 'air', hp: 18, score: 600, r: 44, speed: 85, weapon: null, drops: true },
+  fighter: { kind: 'air', hp: 4, score: 100, r: 18, speed: 210, weapon: { type: 'aimed', n: 1, every: 2.4, speed: 290 } },
+  ace: { kind: 'air', hp: 13, score: 450, r: 19, speed: 240, weapon: { type: 'burst', n: 3, every: 1.8, speed: 320 } },
+  jet: { kind: 'air', hp: 10, score: 350, r: 20, speed: 380, weapon: { type: 'aimed', n: 2, every: 1.6, speed: 360 } },
+  dive: { kind: 'air', hp: 8, score: 220, r: 21, speed: 170, weapon: { type: 'spread', n: 3, every: 2.8, speed: 250 } },
+  torpedo: { kind: 'air', hp: 10, score: 260, r: 23, speed: 160, weapon: { type: 'aimed', n: 1, every: 2.2, speed: 280 } },
+  medium: { kind: 'air', hp: 34, score: 900, r: 40, speed: 95, weapon: { type: 'turrets', n: 2, every: 1.6, speed: 260 } },
+  heavy: { kind: 'air', hp: 90, score: 2200, r: 62, speed: 70, weapon: { type: 'turrets', n: 4, every: 1.3, speed: 260 } },
+  transport: { kind: 'air', hp: 24, score: 600, r: 44, speed: 85, weapon: null, drops: true },
   // ground
-  tank: { kind: 'ground', hp: 10, score: 300, r: 17, speed: 22, weapon: { type: 'shell', n: 1, every: 2.6, speed: 190 } },
-  heavytank: { kind: 'ground', hp: 22, score: 650, r: 21, speed: 16, weapon: { type: 'shell', n: 2, every: 2.2, speed: 210 } },
+  tank: { kind: 'ground', hp: 13, score: 300, r: 17, speed: 22, weapon: { type: 'shell', n: 1, every: 2.6, speed: 235 } },
+  heavytank: { kind: 'ground', hp: 28, score: 650, r: 21, speed: 16, weapon: { type: 'shell', n: 2, every: 2.2, speed: 255 } },
   truck: { kind: 'ground', hp: 3, score: 120, r: 13, speed: 55, weapon: null },
-  aa: { kind: 'ground', hp: 8, score: 280, r: 15, speed: 0, weapon: { type: 'flak', n: 1, every: 2.6, speed: 0 } },
-  bunker: { kind: 'ground', hp: 18, score: 450, r: 20, speed: 0, weapon: { type: 'spread', n: 3, every: 2.5, speed: 190 } },
-  artillery: { kind: 'ground', hp: 10, score: 320, r: 16, speed: 0, weapon: { type: 'spread', n: 2, every: 2.8, speed: 200 } },
+  aa: { kind: 'ground', hp: 10, score: 280, r: 15, speed: 0, weapon: { type: 'flak', n: 1, every: 2.6, speed: 0 } },
+  bunker: { kind: 'ground', hp: 23, score: 450, r: 20, speed: 0, weapon: { type: 'spread', n: 3, every: 2.5, speed: 235 } },
+  artillery: { kind: 'ground', hp: 13, score: 320, r: 16, speed: 0, weapon: { type: 'spread', n: 2, every: 2.8, speed: 245 } },
   depot: { kind: 'ground', hp: 14, score: 500, r: 22, speed: 0, weapon: null, drops: true },
   // naval
-  pt: { kind: 'naval', hp: 6, score: 250, r: 16, speed: 90, weapon: { type: 'burst', n: 3, every: 2.4, speed: 210 } },
+  pt: { kind: 'naval', hp: 8, score: 250, r: 16, speed: 90, weapon: { type: 'burst', n: 3, every: 2.4, speed: 265 } },
   barge: { kind: 'naval', hp: 3, score: 120, r: 13, speed: 40, weapon: null },
-  destroyer: { kind: 'naval', hp: 45, score: 1400, r: 34, speed: 30, weapon: { type: 'turrets', n: 2, every: 1.8, speed: 210 } },
-  cruiser: { kind: 'naval', hp: 95, score: 3000, r: 50, speed: 20, weapon: { type: 'turrets', n: 4, every: 1.5, speed: 220 } },
+  destroyer: { kind: 'naval', hp: 58, score: 1400, r: 34, speed: 30, weapon: { type: 'turrets', n: 2, every: 1.8, speed: 255 } },
+  cruiser: { kind: 'naval', hp: 120, score: 3000, r: 50, speed: 20, weapon: { type: 'turrets', n: 4, every: 1.5, speed: 265 } },
   cargo: { kind: 'naval', hp: 34, score: 1100, r: 40, speed: 18, weapon: null, drops: true },
-  sub: { kind: 'naval', hp: 14, score: 700, r: 22, speed: 26, weapon: { type: 'aimed', n: 1, every: 3, speed: 200 } },
+  sub: { kind: 'naval', hp: 18, score: 700, r: 22, speed: 26, weapon: { type: 'aimed', n: 1, every: 3, speed: 250 } },
 };
 
 /** The four campaigns. enemy is a key of ROSTERS. */
