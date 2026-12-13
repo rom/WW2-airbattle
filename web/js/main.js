@@ -44,6 +44,7 @@ let lastT = performance.now();
 let quality = 2;
 
 const RUN_KEY = 'ww2ab.runs.v1';
+const MAX_POWER_KEPT = 3; // weapon power carried from one mission to the next
 
 // ------------------------------------------------------------------ settings & audio
 
@@ -585,12 +586,15 @@ function levelWon(st) {
   run.score += total;
   // progression: every mission won makes the pilot better
   const xpGain = Math.round(120 + n * 15 + st.kills * 4 + (st.medals || 0) * 25 + (boss ? 600 + n * 20 : 0) + (st.damage < 1 ? 150 : 0));
-  const staminaGain = 2 + (boss ? 8 : 0) + (st.damage < 1 ? 1 : 0);
-  const strengthGain = 0.025 + (boss ? 0.08 : 0);
+  const staminaGain = 2 + (boss ? 5 : 0) + (st.damage < 1 ? 1 : 0);
+  const strengthGain = 0.015 + (boss ? 0.05 : 0);
   const oldRank = rankFor(run.xp);
   run.xp += xpGain;
   run.stamina += staminaGain;
   run.strength = Math.round((run.strength + strengthGain) * 1000) / 1000;
+  // weapon upgrades beyond MAX_POWER_KEPT must be won again in the next mission
+  const gunsHad = run.power;
+  const gunsKept = run.power = Math.min(run.power, MAX_POWER_KEPT);
   const newRank = rankFor(run.xp);
   run.history.push({ n, score: st.score + total, kills: st.kills, time: Math.round(st.time) });
   run.lives = Math.max(run.lives, game.lives);
@@ -609,7 +613,8 @@ function levelWon(st) {
     el('h3', { text: 'Pilot progress' }),
     el('div.kv.up', null, el('span', { text: 'Experience' }), el('b', { text: `+${fmt(xpGain)} XP` })),
     el('div.kv.up', null, el('span', { text: 'Stamina' }), el('b', { text: `+${staminaGain} armour (${Math.round(PLANES[C.plane].hp + run.stamina)} total)` })),
-    el('div.kv.up', null, el('span', { text: 'Strength' }), el('b', { text: `+${Math.round(strengthGain * 100)}% firepower (${Math.round(run.strength * 100)}%)` })),
+    el('div.kv.up', null, el('span', { text: 'Strength' }), el('b', { text: `+${+(strengthGain * 100).toFixed(1)}% firepower (${Math.round(run.strength * 100)}%)` })),
+    gunsKept < gunsHad ? el('div.kv', null, el('span', { text: 'Weapon upgrades kept' }), el('b', { text: `${gunsKept} of ${gunsHad}` })) : null,
     newRank > oldRank ? el('div.promo', { text: `Promoted to ${RANKS[newRank].name}!` }) : null);
   if (newRank > oldRank) setTimeout(() => sfx('levelUp'), 700);
   show({

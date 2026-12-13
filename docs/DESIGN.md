@@ -163,7 +163,8 @@ no data files:
   (Hellcat, Corsair, Dauntless, Avenger, B-24 …) for Japan.
 
 Difficulty and level scale enemy hit points (+2.4 % per level), fire rate
-and bullet speed.
+(+1.2 % per level) and bullet speed; enemy gunners lead the player by a
+per-difficulty fraction (0 on super easy, 0.55 on normal, 1 on insane).
 
 ## 7. Graphics
 
@@ -263,8 +264,9 @@ same token (tokens live for 7 days by default). On game over or victory
 the run is submitted and removed.
 
 **Progression** after each mission: XP `120 + 15·n + 4·kills + 25·medals`
-(+ boss and untouched bonuses), stamina +2 (+8 for a boss), strength
-+2.5 % (+8 % for a boss). Stamina adds to the aircraft's armour, strength
+(+ boss and untouched bonuses), stamina +2 (+5 for a boss), strength
++1.5 % (+5 % for a boss); weapon power carried into the next mission is
+capped at 3 of 5. Stamina adds to the aircraft's armour, strength
 multiplies gun, bomb and rocket damage.
 
 ## 11. Responsive layout

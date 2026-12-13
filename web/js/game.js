@@ -277,7 +277,7 @@ export class Game {
 
   playerFire() {
     const P = this.player, pl = this.plane;
-    P.fireCd = 0.085 / pl.fireRate;
+    P.fireCd = 0.1 / pl.fireRate;
     P.volley++;
     const dmg = 1 * pl.damage * P.strength;
     const guns = pl.guns;
@@ -291,12 +291,14 @@ export class Game {
     if (pw >= 3) { shots.push([-10, -6, -0.09 * sp]); shots.push([10, -6, 0.09 * sp]); }
     if (pw >= 4) { shots.push([-16, -2, -0.18 * sp]); shots.push([16, -2, 0.18 * sp]); }
     for (const [ox, oy, a] of shots) {
-      this.pb.push({ x: P.x + ox, y: P.y + oy, vx: Math.sin(a) * BULLET_SPEED, vy: -Math.cos(a) * BULLET_SPEED, dmg, r: 4, life: 1.2 });
+      // the angled outer streams of power 3+ cover the sky but hit lighter
+      const d = Math.abs(a) > 0.05 ? dmg * 0.6 : dmg;
+      this.pb.push({ x: P.x + ox, y: P.y + oy, vx: Math.sin(a) * BULLET_SPEED, vy: -Math.cos(a) * BULLET_SPEED, dmg: d, r: 4, life: 1.2 });
       this.stats.shots++;
     }
     if (pw >= 5 && P.volley % 3 === 0) {
       const c = pl.cannon || [0, -26];
-      this.pb.push({ x: P.x + c[0], y: P.y + c[1], vx: 0, vy: -BULLET_SPEED * 0.85, dmg: dmg * 4, r: 6, life: 1.4, heavy: true });
+      this.pb.push({ x: P.x + c[0], y: P.y + c[1], vx: 0, vy: -BULLET_SPEED * 0.85, dmg: dmg * 3, r: 6, life: 1.4, heavy: true });
       this.fx.muzzle(P.x + c[0], P.y + c[1] - 4, 1.8);
     }
     if (P.volley % 2 === 0) this.fx.muzzle(P.x, P.y - 24, 1);
@@ -614,7 +616,7 @@ export class Game {
     const U = UNITS[arch];
     const u = {
       arch, kind: U.kind, sprite: spr, x: 0, y: 0, a: Math.PI / 2, hp: U.hp * this.hpMul, maxHp: U.hp * this.hpMul, r: U.r,
-      score: U.score, weapon: U.weapon, drops: !!U.drops, fireT: 0.8 + this.r.range(0, 1.6), hitT: 0, t: 0, dead: false,
+      score: U.score, weapon: U.weapon, drops: !!U.drops, fireT: 0.35 + this.r.range(0, 0.9), hitT: 0, t: 0, dead: false,
       turrets: null, big: arch === 'medium' || arch === 'heavy' || arch === 'transport',
     };
     this.units.push(u);
@@ -786,7 +788,7 @@ export class Game {
   aimAt(x, y, speed) {
     const P = this.player;
     const d = Math.hypot(P.x - x, P.y - y);
-    const t = d / speed;
+    const t = d / (speed * this.bulletMul);
     const lead = this.D.aim;
     return angleTo(x, y, P.x + P.vx * t * lead, P.y + P.vy * t * lead);
   }
@@ -836,9 +838,9 @@ export class Game {
         if (u.mounts && u.mounts.length) {
           for (const m of u.mounts) {
             const [mx, my] = this.mountPos(u, m);
-            if (m.t === 'l') this.shoot(mx, my, m.a, 170, { r: 6, dmg: 18, kind: 'shell' });
-            else if (m.t === 'm') { this.shoot(mx, my, m.a - 0.05, 210); this.shoot(mx, my, m.a + 0.05, 210); }
-            else this.shoot(mx, my, this.aimAt(mx, my, 240), 240, { r: 3 });
+            if (m.t === 'l') this.shoot(mx, my, m.a, 205, { r: 6, dmg: 18, kind: 'shell' });
+            else if (m.t === 'm') { this.shoot(mx, my, m.a - 0.05, 255); this.shoot(mx, my, m.a + 0.05, 255); }
+            else this.shoot(mx, my, this.aimAt(mx, my, 290), 290, { r: 3 });
           }
           this.sfx('shootHeavy', u.x, 0.35);
         } else {
@@ -896,7 +898,7 @@ export class Game {
     // drops
     if (u.group) {
       u.group.killed++; u.group.x = u.x; u.group.y = u.y;
-      if (u.group.killed >= u.group.n) { this.dropPickup(u.x, u.y, this.r.chance(0.5) ? 'pow' : null); this.fx.text(u.x, u.y - 30, 'SQUADRON BONUS', '#ff7a6a', 16); this.addScore(1500, null, null, false); }
+      if (u.group.killed >= u.group.n) { this.dropPickup(u.x, u.y, this.r.chance(0.3) ? 'pow' : null); this.fx.text(u.x, u.y - 30, 'SQUADRON BONUS', '#ff7a6a', 16); this.addScore(1500, null, null, false); }
     } else if (u.drops) this.dropPickup(u.x, u.y);
     else if (this.r.chance(0.035)) this.dropPickup(u.x, u.y, 'medal');
     if (!this.demo && !collision) this.emit('kill', u);
@@ -921,7 +923,7 @@ export class Game {
   }
 
   dropPickup(x, y, type) {
-    if (!type) type = this.r.weighted([['pow', 36], ['repair', 26], ['rocket', 12], ['wing', 9], ['shield', 9], ['medal', 6], ['life', 2]]);
+    if (!type) type = this.r.weighted([['pow', 18], ['repair', 28], ['rocket', 13], ['wing', 9], ['shield', 10], ['medal', 14], ['life', 2]]);
     this.pickups.push({ x, y, type, t: 0, vy: 45 });
   }
 

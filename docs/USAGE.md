@@ -52,13 +52,14 @@ give up. Game over and victory submit the score to the server's top 10.
 |---|---|---|---|---|
 | Super easy | 5 | unlimited | 0.5 | Slow bullets, tough plane |
 | Easy | 4 | 9 | 0.75 | Fewer enemies, gentle fire |
-| Normal | 3 | 5 | 1 | The intended game |
-| Hard | 3 | 3 | 1.5 | Aces lead their shots |
+| Normal | 3 | 5 | 1 | The intended game: enemies lead their shots |
+| Hard | 3 | 3 | 1.5 | Sharp shooting, tougher enemies |
 | Super hard | 2 | 2 | 2 | Dense flak, fast bullets |
 | Insane | 1 | 0 | 3 | One life, no continues |
 
 Difficulty also scales enemy hit points, fire rate, bullet speed, damage
-taken and wave size. Server options `-lives` and `-continues` override the
+taken, wave size and how well enemy gunners lead their shots (on easy
+and super easy they mostly fire where you are, not where you will be). Server options `-lives` and `-continues` override the
 lives and continues for every difficulty.
 
 ## 2. Controls
@@ -92,7 +93,7 @@ transport leaves a power-up:
 
 | | Power-up | Effect |
 |---|---|---|
-| **POW** | Weapon upgrade | More guns, five levels (one is lost with each plane) |
+| **POW** | Weapon upgrade | More guns, five levels (one is lost with each plane; at most three are carried into the next mission) |
 | **+** | Field repair | Restores almost half of the armour |
 | **R** | Rocket salvo | One more salvo (max 9) |
 | **W** | Wingmen | Two escorts fly and fire with you for 25 s |
@@ -119,10 +120,10 @@ super-battleship, a land cruiser or a giant eight-engine bomber).
 
 * **XP** — rank, from Cadet through Pilot Officer, Flying Officer, …, Ace,
   Double Ace to Legend. The rank is recorded in the top 10.
-* **Stamina** — maximum armour (+2 per mission, +8 more for a boss, +1 for
+* **Stamina** — maximum armour (+2 per mission, +5 more for a boss, +1 for
   an untouched mission).
-* **Strength** — firepower of guns, bombs and rockets (+2.5 % per mission,
-  +8 % more for a boss).
+* **Strength** — firepower of guns, bombs and rockets (+1.5 % per mission,
+  +5 % more for a boss).
 
 **Score.** Points per kill (bigger targets are worth more), a chain
 multiplier for quick successive kills (up to ×3), and mission bonuses:
