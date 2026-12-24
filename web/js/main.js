@@ -12,10 +12,12 @@ import * as Settings from './settings.js';
 import { ACTIONS, THEMES, HUD_COLOURS, FILTERS, keyName } from './settings.js';
 import { api } from './api.js';
 import { AudioEngine } from './audio.js';
-import { buildLevel, LEVELS } from './levels.js';
+import { buildLevel, opName, LEVELS } from './levels.js';
 import { DIFFICULTIES, DIFFICULTY_IDS, SIDES, THEATRES, PLANES, CAMPAIGNS, CAMPAIGN_IDS, RANKS, rankFor, POWERUPS } from './data.js';
 import * as Sprites from './sprites.js';
-import { el, $, $$, clamp, fmt, store, rng } from './util.js';
+import { el, $, $$, clamp, fmt, dec, relabel, store, rng } from './util.js';
+import { t as tr, N_, lang, locale, onLang, pickLang, setLang } from './i18n.js';
+import { mountFlags, showFlags } from './flags.js';
 
 // ------------------------------------------------------------------ globals
 
@@ -123,9 +125,9 @@ function setFocus(n) {
   n.scrollIntoView?.({ block: 'nearest' });
 }
 
-/** A menu button. o: { val, cls, disabled, desc } */
+/** A menu button. label: an N_() text, or a function when it has parameters. o: { val, cls, disabled, desc } */
 function item(label, fn, o = {}) {
-  const b = el('button.item', { type: 'button', 'data-nav': '' }, el('span.lbl', { text: label }), o.val != null ? el('span.val', { text: String(o.val) }) : null);
+  const b = el('button.item', { type: 'button', 'data-nav': '' }, el('span.lbl', { text: typeof label === 'function' ? label : () => tr(label) }), o.val != null ? el('span.val', { text: o.val }) : null);
   if (o.cls) for (const c of o.cls.split(' ')) b.classList.add(c);
   if (o.disabled) b.disabled = true;
   b.addEventListener('click', () => { if (b.disabled) return; sfx('menuSelect'); fn(b); });
@@ -186,8 +188,10 @@ input.navCb = (nav, e) => {
 
 function hint(...parts) { return el('div.hint', null, ...parts); }
 function kbd(t) { return el('kbd', { text: t }); }
+/** What a key in a hint does. */
+function does(text) { return el('span', { text: () => ` ${tr(text)}  ` }); }
 function navHint() {
-  return hint(kbd('↑↓←→'), ' move  ', kbd('Enter'), ' select  ', kbd('Esc'), ' back', framed ? '  ·  hold Esc to leave the arcade' : '');
+  return hint(kbd('↑↓←→'), does(N_('move')), kbd('Enter'), does(N_('select')), kbd('Esc'), does(N_('back')), framed ? el('span', { text: () => '·  ' + tr('hold Esc to leave the arcade') }) : '');
 }
 
 // ------------------------------------------------------------------ plane portraits
@@ -270,21 +274,21 @@ function titleScreen() {
   music('title', { faction: null });
   const saved = savedRuns();
   const logo = el('div.logo', null,
-    el('span.l0', { text: 'Aces of the Second World War' }),
+    el('span.l0', { text: () => tr('Aces of the Second World War') }),
     el('span.l1', { text: 'WW2' }),
     el('span.l2', { text: 'Air Battle' }));
   const menu = el('div.menu', null,
-    item('Start campaign', () => sideSelect()),
-    saved.length ? item('Continue campaign', () => continueSelect(), { val: `${CAMPAIGNS[saved[0].campaign].short} · Mission ${saved[0].level}` }) : null,
-    item('Top 10 aces', () => scoresScreen()),
-    item('Settings', () => settingsScreen(() => titleScreen())),
-    item('How to play', () => howToScreen(() => titleScreen())),
-    framed ? item('Exit to arcade', () => exitToLauncher(), { cls: 'exit' }) : null);
+    item(N_('Start campaign'), () => sideSelect()),
+    saved.length ? item(N_('Continue campaign'), () => continueSelect(), { val: () => `${tr(CAMPAIGNS[saved[0].campaign].short)} · ${tr('Mission {n}', { n: saved[0].level })}` }) : null,
+    item(N_('Top 10 aces'), () => scoresScreen()),
+    item(N_('Settings'), () => settingsScreen(() => titleScreen())),
+    item(N_('How to play'), () => howToScreen(() => titleScreen())),
+    framed ? item(N_('Exit to arcade'), () => exitToLauncher(), { cls: 'exit' }) : null);
   show({
     cls: 'title',
     el: el('div.title-wrap', null, logo, menu,
-      el('div.press', { text: input.usedTouch ? 'Tap to select' : 'Press Enter or Start' }),
-      el('div.ver', { text: `v${server.version}${server.offline ? ' · offline' : ''}` })),
+      el('div.press', { text: () => (input.usedTouch ? tr('Tap to select') : tr('Press Enter or Start')) }),
+      el('div.ver', { text: () => `v${server.version}${server.offline ? ' · ' + tr('offline') : ''}` })),
     back: framed ? () => exitToLauncher() : null,
     tick: (dt, s) => { s.idle = (s.idle || 0) + dt; },
   });
@@ -295,13 +299,13 @@ function continueSelect() {
   const list = el('div.menu.wide');
   for (const r of saved) {
     const C = CAMPAIGNS[r.campaign];
-    list.append(item(`${C.short} · ${DIFFICULTIES[r.difficulty].name}`, () => resumeRun(r), { val: `${r.pilot} · Mission ${r.level} · ${fmt(r.score)}` }));
+    list.append(item(() => `${tr(C.short)} · ${tr(DIFFICULTIES[r.difficulty].name)}`, () => resumeRun(r), { val: () => `${r.pilot} · ${tr('Mission {n}', { n: r.level })} · ${fmt(r.score)}` }));
   }
   show({
     cls: 'dim',
-    el: el('div.panel', null, el('h2', { text: 'Continue campaign' }),
-      el('p.muted', { text: 'Your campaign is saved after every mission. Pick one to fly on.' }), list,
-      el('div.row', null, item('Back', () => titleScreen(), { cls: 'small' })), navHint()),
+    el: el('div.panel', null, el('h2', { text: () => tr('Continue campaign') }),
+      el('p.muted', { text: () => tr('Your campaign is saved after every mission. Pick one to fly on.') }), list,
+      el('div.row', null, item(N_('Back'), () => titleScreen(), { cls: 'small' })), navHint()),
     back: () => titleScreen(),
   });
 }
@@ -322,8 +326,8 @@ function sideSelect() {
     const planes = camps.map((c) => PLANES[CAMPAIGNS[c].plane]);
     const card = el('button.card', { type: 'button', 'data-nav': '' },
       insigniaCanvas(s.insignia, 56),
-      el('h3', { text: s.name }),
-      el('div.motto', { text: s.motto }),
+      el('h3', { text: () => tr(s.name) }),
+      el('div.motto', { text: () => tr(s.motto) }),
       el('div.planes', null, ...planes.map((p) => planeCanvas(p.sprite, 92))),
       el('div.sub', { text: planes.map((p) => p.name).join(' · ') }));
     card.style.setProperty('--side', s.color);
@@ -338,8 +342,8 @@ function sideSelect() {
   }
   show({
     cls: 'dim',
-    el: el('div.select', null, el('h2', { text: 'Choose your side' }), cards,
-      el('div.row', null, item('Back', () => titleScreen(), { cls: 'small' })), navHint()),
+    el: el('div.select', null, el('h2', { text: () => tr('Choose your side') }), cards,
+      el('div.row', null, item(N_('Back'), () => titleScreen(), { cls: 'small' })), navHint()),
     back: () => titleScreen(),
   });
 }
@@ -349,12 +353,12 @@ function theatreSelect(side, camps) {
   for (const id of camps) {
     const C = CAMPAIGNS[id], P = PLANES[C.plane], T = THEATRES[C.theatre];
     const card = el('button.card.theatre', { type: 'button', 'data-nav': '' },
-      el('div.th', { text: T.name }),
+      el('div.th', { text: () => tr(T.name) }),
       planeCanvas(P.sprite, 150),
       el('h3', { text: P.name }),
-      el('p', { text: P.blurb }),
+      el('p', { text: () => tr(P.blurb) }),
       statBars(P),
-      el('div.sub', { text: C.name }));
+      el('div.sub', { text: () => tr(C.name) }));
     card.dataset.theatre = C.theatre;
     card.addEventListener('click', () => { sfx('menuSelect'); difficultySelect(id); });
     card.addEventListener('pointerenter', () => setFocus(card));
@@ -362,17 +366,17 @@ function theatreSelect(side, camps) {
   }
   show({
     cls: 'dim',
-    el: el('div.select', null, el('h2', { text: `${side.name}: choose a theatre` }), cards,
-      el('div.row', null, item('Back', () => sideSelect(), { cls: 'small' })), navHint()),
+    el: el('div.select', null, el('h2', { text: () => tr('{side}: choose a theatre', { side: tr(side.name) }) }), cards,
+      el('div.row', null, item(N_('Back'), () => sideSelect(), { cls: 'small' })), navHint()),
     back: () => sideSelect(),
   });
 }
 
 function statBars(P) {
-  const row = (label, v, max) => el('div.stat', null, el('span', { text: label }), el('i', null, el('b', { style: `width:${clamp(v / max, 0, 1) * 100}%` })));
+  const row = (label, v, max) => el('div.stat', null, el('span', { text: () => tr(label) }), el('i', null, el('b', { style: `width:${clamp(v / max, 0, 1) * 100}%` })));
   return el('div.stats', null,
-    row('Speed', P.speed, 1.2), row('Armour', P.hp, 120), row('Firepower', P.damage * P.fireRate, 1.3),
-    row('Spread', P.spread, 1.3), row('Bombs', P.bombPower, 1.2));
+    row(N_('Speed'), P.speed, 1.2), row(N_('Armour'), P.hp, 120), row(N_('Firepower'), P.damage * P.fireRate, 1.3),
+    row(N_('Spread'), P.spread, 1.3), row(N_('Bombs'), P.bombPower, 1.2));
 }
 
 function difficultySelect(campaign) {
@@ -383,9 +387,9 @@ function difficultySelect(campaign) {
     if (!D) continue;
     const c = continuesFor(id);
     const b = item(D.name, () => { settings.difficulty = id; Settings.save(settings); nameScreen(campaign, id); },
-      { val: `${livesFor(id)} lives · ${c === Infinity ? '∞' : c} continues · score ×${D.score}` });
+      { val: () => { const p = { lives: livesFor(id), continues: c === Infinity ? '∞' : c, mult: dec(D.score) }; return p.lives === 1 ? tr('1 life · {continues} continues · score ×{mult}', p) : tr('{lives} lives · {continues} continues · score ×{mult}', p); } });
     b.style.setProperty('--dc', D.color);
-    b.append(el('span.desc', { text: D.blurb }));
+    b.append(el('span.desc', { text: () => tr(D.blurb) }));
     b.classList.add('diff');
     list.append(b);
   }
@@ -393,20 +397,20 @@ function difficultySelect(campaign) {
   show({
     cls: 'dim',
     focus: def,
-    el: el('div.panel', null, el('h2', { text: 'Difficulty' }), el('p.muted', { text: `${C.name} — ${PLANES[C.plane].name}` }), list,
-      el('div.row', null, item('Back', () => sideSelect(), { cls: 'small' })), navHint()),
+    el: el('div.panel', null, el('h2', { text: () => tr('Difficulty') }), el('p.muted', { text: () => `${tr(C.name)} — ${PLANES[C.plane].name}` }), list,
+      el('div.row', null, item(N_('Back'), () => sideSelect(), { cls: 'small' })), navHint()),
     back: () => sideSelect(),
   });
 }
 
 function nameScreen(campaign, difficulty) {
   const max = server.maxNameLength || 12;
-  const inp = el('input.name', { type: 'text', maxlength: max, value: settings.pilot || '', placeholder: 'Pilot name', autocomplete: 'off', spellcheck: 'false', 'data-nav': '' });
+  const inp = el('input.name', { type: 'text', maxlength: max, value: settings.pilot || '', placeholder: () => tr('Pilot name'), autocomplete: 'off', spellcheck: 'false', 'data-nav': '' });
   const go = async () => {
     const name = inp.value.trim().replace(/\s+/g, ' ').slice(0, max) || 'Pilot';
     settings.pilot = name; Settings.save(settings);
     let token = null;
-    try { token = (await api.run(difficulty, campaign, 1)).token; } catch (e) { if (!server.offline) toast('Scores are off for this run: ' + e.message); }
+    try { token = (await api.run(difficulty, campaign, 1)).token; } catch (e) { if (!server.offline) toast(tr('Scores are off for this run: {error}', { error: tr(e.message) })); }
     const old = loadRuns()[campaign + ':' + difficulty];
     if (old) dropRun(old);
     run = newRun(campaign, difficulty, name, token);
@@ -416,10 +420,10 @@ function nameScreen(campaign, difficulty) {
   const s = show({
     cls: 'dim',
     focus: inp,
-    el: el('div.panel.narrow', null, el('h2', { text: 'Pilot' }),
-      el('p.muted', { text: 'Your name goes on the top 10 list.' }), inp,
-      el('div.row', null, item('Back', () => difficultySelect(campaign), { cls: 'small' }), item('Report for duty', go, { cls: 'primary' })),
-      hint(kbd('Enter'), ' confirm  ', kbd('Esc'), ' back')),
+    el: el('div.panel.narrow', null, el('h2', { text: () => tr('Pilot') }),
+      el('p.muted', { text: () => tr('Your name goes on the top 10 list.') }), inp,
+      el('div.row', null, item(N_('Back'), () => difficultySelect(campaign), { cls: 'small' }), item(N_('Report for duty'), go, { cls: 'primary' })),
+      hint(kbd('Enter'), does(N_('confirm')), kbd('Esc'), does(N_('back')))),
     back: () => difficultySelect(campaign),
     submit: go,
   });
@@ -429,8 +433,8 @@ function nameScreen(campaign, difficulty) {
 
 // ------------------------------------------------------------------ briefing
 
-const WEATHER_TEXT = { clear: 'Clear skies', clouds: 'Scattered cloud', overcast: 'Overcast', rain: 'Rain', storm: 'Thunderstorms', snow: 'Snow' };
-const TIME_TEXT = { dawn: 'Dawn', day: 'Day', dusk: 'Dusk', night: 'Night' };
+const WEATHER_TEXT = { clear: N_('Clear skies'), clouds: N_('Scattered cloud'), overcast: N_('Overcast'), rain: N_('Rain'), storm: N_('Thunderstorms'), snow: N_('Snow') };
+const TIME_TEXT = { dawn: N_('Dawn'), day: N_('Day'), dusk: N_('Dusk'), night: N_('Night') };
 
 function briefingScreen() {
   const C = CAMPAIGNS[run.campaign];
@@ -441,15 +445,15 @@ function briefingScreen() {
   const pilot = el('div.pilot', null,
     planeCanvas(PLANES[C.plane].sprite, 110),
     el('div', null,
-      el('div.big', { text: `${RANKS[ri].name} ${run.pilot}` }),
-      el('div.muted', { text: `${PLANES[C.plane].name} · ${DIFFICULTIES[run.difficulty].name}` }),
-      el('div.kv', null, el('span', { text: 'Score' }), el('b', { text: fmt(run.score) })),
+      el('div.big', { text: () => `${tr(RANKS[ri].name)} ${run.pilot}` }),
+      el('div.muted', { text: () => `${PLANES[C.plane].name} · ${tr(DIFFICULTIES[run.difficulty].name)}` }),
+      el('div.kv', null, el('span', { text: () => tr('Score') }), el('b', { text: fmt(run.score) })),
       el('div.kv', null, el('span', { text: 'XP' }), el('b', { text: fmt(run.xp) })),
-      el('div.kv', null, el('span', { text: 'Stamina' }), el('b', { text: `+${Math.round(run.stamina)} armour` })),
-      el('div.kv', null, el('span', { text: 'Strength' }), el('b', { text: `${Math.round(run.strength * 100)}% firepower` }))));
+      el('div.kv', null, el('span', { text: () => tr('Stamina') }), el('b', { text: () => tr('+{n} armour', { n: Math.round(run.stamina) }) })),
+      el('div.kv', null, el('span', { text: () => tr('Strength') }), el('b', { text: () => tr('{n}% firepower', { n: Math.round(run.strength * 100) }) }))));
   const progress = el('div.progress', null, ...Array.from({ length: LEVELS }, (_, i) => {
     const n = i + 1;
-    const d = el('i', { title: `Mission ${n}` });
+    const d = el('i', { title: () => tr('Mission {n}', { n }) });
     if (n < run.level) d.classList.add('done');
     if (n === run.level) d.classList.add('cur');
     if (C.bosses[n]) d.classList.add('boss');
@@ -458,21 +462,21 @@ function briefingScreen() {
   show({
     cls: 'dim briefing',
     el: el('div.panel.brief', null,
-      el('div.act', { text: `Act ${L.act} · ${L.actTitle}` }),
-      el('h2', { text: `Mission ${L.n}` }),
-      el('div.opname', { text: L.name }),
+      el('div.act', { text: () => tr('Act {n} · {title}', { n: L.act, title: tr(L.actTitle) }) }),
+      el('h2', { text: () => tr('Mission {n}', { n: L.n }) }),
+      el('div.opname', { text: () => opName(L) }),
       progress,
       el('div.cols', null,
         el('div.orders', null,
-          el('h3', { text: L.missionName }),
-          el('p', { text: L.briefing }),
-          el('div.kv', null, el('span', { text: 'Conditions' }), el('b', { text: `${TIME_TEXT[L.time] || L.time} · ${WEATHER_TEXT[L.weather] || L.weather}` })),
-          L.boss ? el('div.kv.warn', null, el('span', { text: L.megaboss ? 'Final target' : 'Primary target' }), el('b', { text: L.bossName })) : null),
+          el('h3', { text: () => tr(L.missionName) }),
+          el('p', { text: () => tr(L.briefing, { boss: L.boss && tr(L.bossName) }) }),
+          el('div.kv', null, el('span', { text: () => tr('Conditions') }), el('b', { text: () => `${tr(TIME_TEXT[L.time] || L.time)} · ${tr(WEATHER_TEXT[L.weather] || L.weather)}` })),
+          L.boss ? el('div.kv.warn', null, el('span', { text: () => (L.megaboss ? tr('Final target') : tr('Primary target')) }), el('b', { text: () => tr(L.bossName) })) : null),
         pilot),
       el('div.row', null,
-        item('Main menu', () => { saveRun(); titleScreen(); }, { cls: 'small' }),
-        item('Settings', () => settingsScreen(() => briefingScreen()), { cls: 'small' }),
-        item('Take off!', () => startLevel(L), { cls: 'primary' })),
+        item(N_('Main menu'), () => { saveRun(); titleScreen(); }, { cls: 'small' }),
+        item(N_('Settings'), () => settingsScreen(() => briefingScreen()), { cls: 'small' }),
+        item(N_('Take off!'), () => startLevel(L), { cls: 'primary' })),
       navHint()),
     back: () => { saveRun(); titleScreen(); },
     focus: null,
@@ -506,7 +510,7 @@ function onGameEvent(type, d) {
     case 'bossdown': audio.stopMusic(2); break;
     case 'clear': levelWon(d); break;
     case 'gameover': outOfLives(d); break;
-    case 'pickup': if (d.type === 'life') toast('Extra life!', 1500); break;
+    case 'pickup': if (d.type === 'life') toast(tr('Extra life!'), 1500); break;
   }
 }
 
@@ -518,16 +522,16 @@ function pauseGame() {
   const L = game.L;
   show({
     cls: 'dim',
-    el: el('div.panel.narrow', null, el('h2', { text: 'Paused' }),
-      el('p.muted', { text: `Mission ${L.n} · ${L.name}` }),
+    el: el('div.panel.narrow', null, el('h2', { text: () => tr('Paused') }),
+      el('p.muted', { text: () => `${tr('Mission {n}', { n: L.n })} · ${opName(L)}` }),
       run.trackTitle ? el('p.muted.small', { text: `♪ ${run.trackTitle}` }) : null,
       el('div.menu', null,
-        item('Resume', () => resume()),
-        item('Restart mission', () => confirmBox('Restart this mission? Score and kills from this attempt are lost.', () => restartLevel(), () => { paused = false; pauseGame(); })),
-        item('Settings', () => settingsScreen(() => { paused = false; pauseGame(); })),
-        item('How to play', () => howToScreen(() => { paused = false; pauseGame(); })),
-        item('Quit to title (progress saved)', () => { quitRun(); titleScreen(); }),
-        framed ? item('Exit to arcade', () => { quitRun(); exitToLauncher(); }, { cls: 'exit' }) : null),
+        item(N_('Resume'), () => resume()),
+        item(N_('Restart mission'), () => confirmBox(N_('Restart this mission? Score and kills from this attempt are lost.'), () => restartLevel(), () => { paused = false; pauseGame(); })),
+        item(N_('Settings'), () => settingsScreen(() => { paused = false; pauseGame(); })),
+        item(N_('How to play'), () => howToScreen(() => { paused = false; pauseGame(); })),
+        item(N_('Quit to title (progress saved)'), () => { quitRun(); titleScreen(); }),
+        framed ? item(N_('Exit to arcade'), () => { quitRun(); exitToLauncher(); }, { cls: 'exit' }) : null),
       navHint()),
     back: () => resume(),
     nav: (n) => false,
@@ -559,8 +563,8 @@ function quitRun() {
 function confirmBox(text, yes, no) {
   show({
     cls: 'dim',
-    el: el('div.panel.narrow', null, el('h2', { text: 'Are you sure?' }), el('p', { text }),
-      el('div.row', null, item('No', () => no()), item('Yes', () => yes(), { cls: 'primary' }))),
+    el: el('div.panel.narrow', null, el('h2', { text: () => tr('Are you sure?') }), el('p', { text: () => tr(text) }),
+      el('div.row', null, item(N_('No'), () => no()), item(N_('Yes'), () => yes(), { cls: 'primary' }))),
     back: () => no(),
   });
 }
@@ -575,13 +579,13 @@ function levelWon(st) {
   // mission bonuses (added to the score)
   const bonus = [];
   const D = DIFFICULTIES[run.difficulty];
-  bonus.push(['Mission complete', Math.round(1000 * n * D.score)]);
-  if (st.accuracy >= 0.5) bonus.push([`Marksman (${Math.round(st.accuracy * 100)}% hits)`, Math.round(st.accuracy * 3000 * D.score)]);
-  if (st.damage < 1) bonus.push(['Untouched', Math.round(5000 * D.score)]);
-  else if (st.hpLeft > 0.75) bonus.push(['Light damage', Math.round(1500 * D.score)]);
-  if (st.deaths === 0) bonus.push(['No losses', Math.round(2000 * D.score)]);
-  if (st.combo >= 10) bonus.push([`Chain of ${st.combo}`, Math.round(st.combo * 150 * D.score)]);
-  if (boss) bonus.push(['Boss destroyed', Math.round((n === LEVELS ? 100000 : 20000 * (n / 10)) * D.score)]);
+  bonus.push([() => tr('Mission complete'), Math.round(1000 * n * D.score)]);
+  if (st.accuracy >= 0.5) bonus.push([() => tr('Marksman ({n}% hits)', { n: Math.round(st.accuracy * 100) }), Math.round(st.accuracy * 3000 * D.score)]);
+  if (st.damage < 1) bonus.push([() => tr('Untouched'), Math.round(5000 * D.score)]);
+  else if (st.hpLeft > 0.75) bonus.push([() => tr('Light damage'), Math.round(1500 * D.score)]);
+  if (st.deaths === 0) bonus.push([() => tr('No losses'), Math.round(2000 * D.score)]);
+  if (st.combo >= 10) bonus.push([() => tr('Chain of {n}', { n: st.combo }), Math.round(st.combo * 150 * D.score)]);
+  if (boss) bonus.push([() => tr('Boss destroyed'), Math.round((n === LEVELS ? 100000 : 20000 * (n / 10)) * D.score)]);
   const total = bonus.reduce((a, b) => a + b[1], 0);
   run.score += total;
   // progression: every mission won makes the pilot better
@@ -599,33 +603,34 @@ function levelWon(st) {
   run.history.push({ n, score: st.score + total, kills: st.kills, time: Math.round(st.time) });
   run.lives = Math.max(run.lives, game.lives);
   const final = n >= LEVELS;
+  const level = game.L;
   if (!final) { run.level = n + 1; run.saved = Date.now(); saveRun(); }
   sfx('levelClear');
   music('debrief');
 
   const rows = el('div.tally');
-  const addRow = (k, v, cls) => rows.append(el('div.kv' + (cls ? '.' + cls : ''), null, el('span', { text: k }), el('b', { text: v })));
-  addRow('Air kills', fmt(st.air)); addRow('Ground kills', fmt(st.ground)); addRow('Naval kills', fmt(st.naval));
-  addRow('Accuracy', Math.round(st.accuracy * 100) + '%'); addRow('Medals', fmt(st.medals || 0)); addRow('Flight time', `${Math.floor(st.time / 60)}:${String(Math.floor(st.time % 60)).padStart(2, '0')}`);
+  const addRow = (k, v, cls) => rows.append(el('div.kv' + (cls ? '.' + cls : ''), null, el('span', { text: () => tr(k) }), el('b', { text: v })));
+  addRow(N_('Air kills'), fmt(st.air)); addRow(N_('Ground kills'), fmt(st.ground)); addRow(N_('Naval kills'), fmt(st.naval));
+  addRow(N_('Accuracy'), () => tr('{n}%', { n: Math.round(st.accuracy * 100) })); addRow(N_('Medals'), fmt(st.medals || 0)); addRow(N_('Flight time'), `${Math.floor(st.time / 60)}:${String(Math.floor(st.time % 60)).padStart(2, '0')}`);
   const bon = el('div.tally.bonus');
   for (const [k, v] of bonus) bon.append(el('div.kv', null, el('span', { text: k }), el('b', { text: '+' + fmt(v) })));
   const prog = el('div.levelup', null,
-    el('h3', { text: 'Pilot progress' }),
-    el('div.kv.up', null, el('span', { text: 'Experience' }), el('b', { text: `+${fmt(xpGain)} XP` })),
-    el('div.kv.up', null, el('span', { text: 'Stamina' }), el('b', { text: `+${staminaGain} armour (${Math.round(PLANES[C.plane].hp + run.stamina)} total)` })),
-    el('div.kv.up', null, el('span', { text: 'Strength' }), el('b', { text: `+${+(strengthGain * 100).toFixed(1)}% firepower (${Math.round(run.strength * 100)}%)` })),
-    gunsKept < gunsHad ? el('div.kv', null, el('span', { text: 'Weapon upgrades kept' }), el('b', { text: `${gunsKept} of ${gunsHad}` })) : null,
-    newRank > oldRank ? el('div.promo', { text: `Promoted to ${RANKS[newRank].name}!` }) : null);
+    el('h3', { text: () => tr('Pilot progress') }),
+    el('div.kv.up', null, el('span', { text: () => tr('Experience') }), el('b', { text: `+${fmt(xpGain)} XP` })),
+    el('div.kv.up', null, el('span', { text: () => tr('Stamina') }), el('b', { text: () => tr('+{n} armour ({total} total)', { n: staminaGain, total: Math.round(PLANES[C.plane].hp + run.stamina) }) })),
+    el('div.kv.up', null, el('span', { text: () => tr('Strength') }), el('b', { text: () => tr('+{n}% firepower ({total}%)', { n: dec(+(strengthGain * 100).toFixed(1)), total: Math.round(run.strength * 100) }) })),
+    gunsKept < gunsHad ? el('div.kv', null, el('span', { text: () => tr('Weapon upgrades kept') }), el('b', { text: () => tr('{n} of {max}', { n: gunsKept, max: gunsHad }) })) : null,
+    newRank > oldRank ? el('div.promo', { text: () => tr('Promoted to {rank}!', { rank: tr(RANKS[newRank].name) }) }) : null);
   if (newRank > oldRank) setTimeout(() => sfx('levelUp'), 700);
   show({
     cls: 'dim',
     el: el('div.panel.debrief', null,
-      el('h2', { text: boss ? 'Target destroyed' : 'Mission complete' }),
-      el('div.opname', { text: `Mission ${n} · ${game.L.name}` }),
-      el('div.cols', null, el('div', null, rows, bon, el('div.kv.total', null, el('span', { text: 'Score' }), el('b', { text: fmt(run.score) }))), prog),
+      el('h2', { text: () => (boss ? tr('Target destroyed') : tr('Mission complete')) }),
+      el('div.opname', { text: () => `${tr('Mission {n}', { n })} · ${opName(level)}` }),
+      el('div.cols', null, el('div', null, rows, bon, el('div.kv.total', null, el('span', { text: () => tr('Score') }), el('b', { text: fmt(run.score) }))), prog),
       el('div.row', null,
-        final ? null : item('Main menu', () => { game = null; titleScreen(); }, { cls: 'small' }),
-        item(final ? 'Onwards' : 'Next mission', () => { game = null; if (final) victory(); else briefingScreen(); }, { cls: 'primary' })),
+        final ? null : item(N_('Main menu'), () => { game = null; titleScreen(); }, { cls: 'small' }),
+        item(final ? N_('Onwards') : N_('Next mission'), () => { game = null; if (final) victory(); else briefingScreen(); }, { cls: 'primary' })),
       navHint()),
     back: null,
   });
@@ -646,11 +651,11 @@ function continueScreen(left) {
   music('gameover');
   const s = show({
     cls: 'dim',
-    el: el('div.panel.narrow.cont', null, el('h2', { text: 'Shot down!' }),
-      el('p', { text: 'Your aircraft is lost. Fly a new one?' }), count,
-      el('p.muted', { text: left === Infinity ? 'Unlimited continues' : `${left} continue${left === 1 ? '' : 's'} left` }),
-      el('p.muted.small', { text: 'Continuing keeps your mission progress, but not your score multiplier.' }),
-      el('div.row', null, item('Give up', () => gameOver(false)), item('Continue', () => {
+    el: el('div.panel.narrow.cont', null, el('h2', { text: () => tr('Shot down!') }),
+      el('p', { text: () => tr('Your aircraft is lost. Fly a new one?') }), count,
+      el('p.muted', { text: () => (left === Infinity ? tr('Unlimited continues') : left === 1 ? tr('1 continue left') : tr('{n} continues left', { n: left })) }),
+      el('p.muted.small', { text: () => tr('Continuing keeps your mission progress, but not your score multiplier.') }),
+      el('div.row', null, item(N_('Give up'), () => gameOver(false)), item(N_('Continue'), () => {
         closeScreen(); sfx('coin');
         game.continueRun();
         music('level', { level: game.n, seed: game.L.seed });
@@ -677,7 +682,7 @@ async function submitScore(cleared) {
   try {
     return await api.submit(entry);
   } catch (e) {
-    toast('Score not saved: ' + e.message, 4000);
+    toast(tr('Score not saved: {error}', { error: tr(e.message) }), 4000);
     return null;
   }
 }
@@ -688,26 +693,26 @@ async function gameOver(cleared) {
   startDemo();
   music(cleared ? 'ending' : 'gameover');
   if (!cleared) sfx('gameOverSting');
-  const box = el('div.result', null, el('p.muted', { text: 'Sending your score to headquarters…' }));
+  const box = el('div.result', null, el('p.muted', { text: () => tr('Sending your score to headquarters…') }));
   show({
     cls: 'dim',
     el: el('div.panel.gameover', null,
-      el('h2', { text: cleared ? 'Victory!' : 'Game over' }),
-      el('div.kv.total', null, el('span', { text: `${r.pilot} · ${RANKS[rankFor(r.xp)].name}` }), el('b', { text: fmt(r.score) })),
-      el('p.muted', { text: `${CAMPAIGNS[r.campaign].name} · reached mission ${r.level} · ${fmt(r.kills)} kills · ${DIFFICULTIES[r.difficulty].name}` }),
+      el('h2', { text: () => (cleared ? tr('Victory!') : tr('Game over')) }),
+      el('div.kv.total', null, el('span', { text: () => `${r.pilot} · ${tr(RANKS[rankFor(r.xp)].name)}` }), el('b', { text: fmt(r.score) })),
+      el('p.muted', { text: () => tr('{campaign} · reached mission {n} · {kills} kills · {difficulty}', { campaign: tr(CAMPAIGNS[r.campaign].name), n: r.level, kills: fmt(r.kills), difficulty: tr(DIFFICULTIES[r.difficulty].name) }) }),
       box,
-      el('div.row', null, item('Main menu', () => titleScreen(), { cls: 'primary' }), item('Top 10', () => scoresScreen(r.difficulty)), framed ? item('Exit to arcade', () => exitToLauncher(), { cls: 'exit' }) : null)),
+      el('div.row', null, item(N_('Main menu'), () => titleScreen(), { cls: 'primary' }), item(N_('Top 10'), () => scoresScreen(r.difficulty)), framed ? item(N_('Exit to arcade'), () => exitToLauncher(), { cls: 'exit' }) : null)),
     back: () => titleScreen(),
   });
   const res = await submitScore(cleared);
   box.textContent = '';
   if (res) {
     hiScores[r.difficulty] = Math.max(hiScores[r.difficulty] || 0, r.score);
-    box.append(res.qualified ? el('p.promo', { text: `You made the top 10 — position ${res.rank}!` }) : el('p.muted', { text: 'Not quite enough for the top 10 this time.' }),
+    box.append(res.qualified ? el('p.promo', { text: () => tr('You made the top 10 — position {n}!', { n: res.rank }) }) : el('p.muted', { text: () => tr('Not quite enough for the top 10 this time.') }),
       scoreTable(res.entries, res.qualified ? res.rank : 0));
     if (res.qualified) sfx('medal');
   } else if (!r.token) {
-    box.append(el('p.muted', { text: 'Offline run: the score was not recorded.' }));
+    box.append(el('p.muted', { text: () => tr('Offline run: the score was not recorded.') }));
   }
 }
 
@@ -719,11 +724,11 @@ function victory() {
   show({
     cls: 'dim victory',
     el: el('div.panel', null,
-      el('h2', { text: 'Campaign complete' }),
+      el('h2', { text: () => tr('Campaign complete') }),
       planeCanvas(PLANES[C.plane].sprite, 160),
-      el('p', { text: `All ${LEVELS} missions flown. The ${C.name} campaign is won, and ${run.pilot} returns home a ${RANKS[rankFor(run.xp)].name} of the ${side.motto}.` }),
-      el('div.kv.total', null, el('span', { text: 'Final score' }), el('b', { text: fmt(run.score) })),
-      el('div.row', null, item('Continue', () => gameOver(true), { cls: 'primary' }))),
+      el('p', { text: () => tr('All {n} missions flown. The {campaign} campaign is won, and {pilot} returns home a {rank} of the {force}.', { n: LEVELS, campaign: tr(C.name), pilot: run.pilot, rank: tr(RANKS[rankFor(run.xp)].name), force: tr(side.motto) }) }),
+      el('div.kv.total', null, el('span', { text: () => tr('Final score') }), el('b', { text: fmt(run.score) })),
+      el('div.row', null, item(N_('Continue'), () => gameOver(true), { cls: 'primary' }))),
     back: null,
   });
 }
@@ -732,21 +737,21 @@ function victory() {
 
 function scoreTable(entries, highlight = 0) {
   const t = el('table.scores', null,
-    el('thead', null, el('tr', null, ...['#', 'Pilot', 'Score', 'Mission', 'Aircraft', 'Rank', 'Kills', 'Date'].map((h) => el(h === 'Score' ? 'th.s' : 'th', { text: h })))));
+    el('thead', null, el('tr', null, ...['#', N_('Pilot'), N_('Score'), N_('Mission'), N_('Aircraft'), N_('Rank'), N_('Kills'), N_('Date')].map((h) => el(h === 'Score' ? 'th.s' : 'th', { text: () => tr(h) })))));
   const body = el('tbody');
-  if (!entries || !entries.length) body.append(el('tr', null, el('td', { colspan: 8, text: 'No scores yet. Be the first ace!' })));
+  if (!entries || !entries.length) body.append(el('tr', null, el('td', { colspan: 8, text: () => tr('No scores yet. Be the first ace!') })));
   (entries || []).forEach((e, i) => {
-    const tr = el('tr', null,
+    const row = el('tr', null,
       el('td', { text: String(i + 1) }),
       el('td.n', { text: e.name }),
       el('td.s', { text: fmt(e.score) }),
       el('td', { text: e.cleared ? '★ 40' : String(e.level) }),
       el('td', { text: e.plane || '' }),
-      el('td', { text: typeof e.rank === 'string' ? e.rank : RANKS[e.rank] ? RANKS[e.rank].name : '' }),
+      el('td', { text: () => tr(typeof e.rank === 'string' ? e.rank : RANKS[e.rank] ? RANKS[e.rank].name : '') }),
       el('td', { text: fmt(e.kills || 0) }),
-      el('td', { text: e.date ? new Date(e.date).toLocaleDateString() : '' }));
-    if (i + 1 === highlight) tr.classList.add('me');
-    body.append(tr);
+      el('td', { text: () => (e.date ? new Date(e.date).toLocaleDateString(locale()) : '') }));
+    if (i + 1 === highlight) row.classList.add('me');
+    body.append(row);
   });
   t.append(body);
   return t;
@@ -760,7 +765,7 @@ function scoresScreen(diff) {
   const load = async () => {
     for (const [k, b] of $$('button', tabs).entries()) b.classList.toggle('sel', k === i);
     box.textContent = '';
-    box.append(el('p.muted', { text: 'Loading…' }));
+    box.append(el('p.muted', { text: () => tr('Loading…') }));
     try {
       const r = await api.scores(ids[i]);
       box.textContent = '';
@@ -768,20 +773,20 @@ function scoresScreen(diff) {
       if (r.entries && r.entries[0]) hiScores[ids[i]] = r.entries[0].score;
     } catch (e) {
       box.textContent = '';
-      box.append(el('p.muted', { text: 'The score server is not reachable.' }));
+      box.append(el('p.muted', { text: () => tr('The score server is not reachable.') }));
     }
   };
   ids.forEach((id, k) => {
-    const b = el('button.tab', { type: 'button', text: DIFFICULTIES[id].name, 'data-nav': '' });
+    const b = el('button.tab', { type: 'button', text: () => tr(DIFFICULTIES[id].name), 'data-nav': '' });
     b.style.setProperty('--dc', DIFFICULTIES[id].color);
     b.addEventListener('click', () => { i = k; sfx('menuMove'); load(); });
     tabs.append(b);
   });
   show({
     cls: 'dim',
-    el: el('div.panel.wide', null, el('h2', { text: 'Top 10 aces' }), tabs, box,
-      el('div.row', null, item('Back', () => titleScreen(), { cls: 'small' })),
-      hint(kbd('←→'), ' difficulty  ', kbd('Esc'), ' back')),
+    el: el('div.panel.wide', null, el('h2', { text: () => tr('Top 10 aces') }), tabs, box,
+      el('div.row', null, item(N_('Back'), () => titleScreen(), { cls: 'small' })),
+      hint(kbd('←→'), does(N_('difficulty')), kbd('Esc'), does(N_('back')))),
     back: () => titleScreen(),
     nav: (n) => {
       if (n === 'left' || n === 'right') { i = (i + (n === 'left' ? ids.length - 1 : 1)) % ids.length; sfx('menuMove'); load(); setFocus($$('button', tabs)[i]); return true; }
@@ -799,27 +804,27 @@ function settingsScreen(back) {
   let tab = 0;
   const tabsEl = el('div.tabs');
   const body = el('div.setbody');
-  const TABS = ['Controls', 'Display', 'Audio', 'Game'];
+  const TABS = [N_('Controls'), N_('Display'), N_('Audio'), N_('Game')];
   const render = () => {
     for (const [k, b] of $$('button', tabsEl).entries()) b.classList.toggle('sel', k === tab);
     body.textContent = '';
     [controlsTab, displayTab, audioTab, gameTab][tab](body);
   };
   TABS.forEach((t, k) => {
-    const b = el('button.tab', { type: 'button', text: t, 'data-nav': '' });
+    const b = el('button.tab', { type: 'button', text: () => tr(t), 'data-nav': '' });
     b.addEventListener('click', () => { tab = k; sfx('menuMove'); render(); });
     tabsEl.append(b);
   });
   show({
     cls: 'dim',
-    el: el('div.panel.wide.settings', null, el('h2', { text: 'Settings' }), tabsEl, body,
+    el: el('div.panel.wide.settings', null, el('h2', { text: () => tr('Settings') }), tabsEl, body,
       el('div.row', null,
-        item('Reset to defaults', () => confirmBox('Reset all settings to their defaults?', () => {
-          const pilot = settings.pilot;
-          settings = Settings.defaults(server); settings.pilot = pilot; saveSettings(); settingsScreen(back);
+        item(N_('Reset to defaults'), () => confirmBox(N_('Reset all settings to their defaults?'), () => {
+          const { pilot, lang: code } = settings;
+          settings = Settings.defaults(server); settings.pilot = pilot; settings.lang = code; saveSettings(); settingsScreen(back);
         }, () => settingsScreen(back)), { cls: 'small' }),
-        item('Done', () => back(), { cls: 'primary' })),
-      hint(kbd('↑↓'), ' move  ', kbd('←→'), ' change  ', kbd('Enter'), ' select  ', kbd('Esc'), ' back')),
+        item(N_('Done'), () => back(), { cls: 'primary' })),
+      hint(kbd('↑↓'), does(N_('move')), kbd('←→'), does(N_('change')), kbd('Enter'), does(N_('select')), kbd('Esc'), does(N_('back')))),
     back: () => back(),
     focus: null,
   });
@@ -830,25 +835,23 @@ function settingsScreen(back) {
 /** A setting row cycling through options. */
 function choice(label, opts, get, set) {
   const idx = () => Math.max(0, opts.findIndex((o) => o.id === get()));
-  const val = el('span.val');
-  const b = el('button.item.opt', { type: 'button', 'data-nav': '', 'data-adjust': '' }, el('span.lbl', { text: label }), el('span.arrows', null, '‹ ', val, ' ›'));
-  const upd = () => { val.textContent = opts[idx()].name; };
-  const step = (d) => { set(opts[(idx() + d + opts.length) % opts.length].id); upd(); sfx('menuMove'); saveSettings(); };
+  const val = el('span.val', { text: () => tr(opts[idx()].name) });
+  const b = el('button.item.opt', { type: 'button', 'data-nav': '', 'data-adjust': '' }, el('span.lbl', { text: () => tr(label) }), el('span.arrows', null, '‹ ', val, ' ›'));
+  const step = (d) => { set(opts[(idx() + d + opts.length) % opts.length].id); relabel(val); sfx('menuMove'); saveSettings(); };
   b.addEventListener('click', (e) => {
     const r = b.getBoundingClientRect();
     step(e.clientX && e.clientX < r.left + r.width * 0.4 && e.detail ? -1 : 1);
   });
   b.addEventListener('adjust', (e) => step(e.detail));
   b.addEventListener('pointerenter', () => setFocus(b));
-  upd();
   return b;
 }
-const onOff = [{ id: true, name: 'On' }, { id: false, name: 'Off' }];
+const onOff = [{ id: true, name: N_('On') }, { id: false, name: N_('Off') }];
 
 function slider(label, get, set) {
   const bar = el('i.bar', null, el('b'));
   const val = el('span.num');
-  const b = el('button.item.opt', { type: 'button', 'data-nav': '', 'data-adjust': '' }, el('span.lbl', { text: label }), el('span.slider', null, bar, val));
+  const b = el('button.item.opt', { type: 'button', 'data-nav': '', 'data-adjust': '' }, el('span.lbl', { text: () => tr(label) }), el('span.slider', null, bar, val));
   const upd = () => { bar.firstChild.style.width = Math.round(get() * 100) + '%'; val.textContent = Math.round(get() * 100); };
   const setv = (v) => { set(clamp(Math.round(v * 20) / 20, 0, 1)); upd(); saveSettings(); sfx('menuMove'); };
   b.addEventListener('adjust', (e) => setv(get() + e.detail * 0.05));
@@ -866,13 +869,14 @@ function controlsTab(body) {
   const grid = el('div.binds');
   for (const a of ACTIONS) {
     const keys = settings.keys[a.id] || [];
-    const row = el('div.bind', null, el('span.lbl', { text: a.name }));
+    const row = el('div.bind', null, el('span.lbl', { text: () => tr(a.name) }));
     for (let k = 0; k < 2; k++) {
-      const b = el('button.key', { type: 'button', 'data-nav': '', text: keyName(keys[k]) });
+      let wait = false;
+      const b = el('button.key', { type: 'button', 'data-nav': '', text: () => (wait ? tr('Press a key…') : keyName(keys[k])) });
       b.addEventListener('click', () => {
-        b.textContent = 'Press a key…'; b.classList.add('wait');
+        wait = true; relabel(b); b.classList.add('wait');
         input.capture = (code) => {
-          if (code === 'Escape') { b.classList.remove('wait'); b.textContent = keyName(keys[k]); return; }
+          if (code === 'Escape') { wait = false; relabel(b); b.classList.remove('wait'); return; }
           if (code === 'Backspace' || code === 'Delete') { settings.keys[a.id] = keys.filter((_, j) => j !== k); saveSettings(); body.textContent = ''; controlsTab(body); return; }
           // a key can only do one thing
           for (const o in settings.keys) settings.keys[o] = settings.keys[o].filter((c) => c !== code);
@@ -891,65 +895,65 @@ function controlsTab(body) {
     grid.append(row);
   }
   body.append(
-    el('p.muted.small', { text: 'Select a key slot and press the new key. Backspace clears a slot, Esc cancels. Esc always pauses.' }),
+    el('p.muted.small', { text: () => tr('Select a key slot and press the new key. Backspace clears a slot, Esc cancels. Esc always pauses.') }),
     grid,
-    choice('Auto-fire', onOff, () => settings.autoFire, (v) => { settings.autoFire = v; }),
-    choice('Touch controls', [{ id: 'auto', name: 'Automatic' }, { id: 'on', name: 'Always' }, { id: 'off', name: 'Never' }], () => settings.touch, (v) => { settings.touch = v; }),
-    choice('Touch sensitivity', [0.75, 1, 1.25, 1.5, 2].map((v) => ({ id: v, name: v + '×' })), () => settings.touchSens, (v) => { settings.touchSens = v; }),
-    choice('Gamepad dead zone', [0.15, 0.2, 0.3, 0.4].map((v) => ({ id: v, name: Math.round(v * 100) + '%' })), () => settings.deadzone, (v) => { settings.deadzone = v; }),
-    el('p.muted.small', { text: 'Gamepad: stick or D-pad to fly, A fire, B bombs, X roll, Y rockets, Start pause.' }));
+    choice(N_('Auto-fire'), onOff, () => settings.autoFire, (v) => { settings.autoFire = v; }),
+    choice(N_('Touch controls'), [{ id: 'auto', name: N_('Automatic') }, { id: 'on', name: N_('Always') }, { id: 'off', name: N_('Never') }], () => settings.touch, (v) => { settings.touch = v; }),
+    choice(N_('Touch sensitivity'), [0.75, 1, 1.25, 1.5, 2].map((v) => ({ id: v, name: dec(v) + '×' })), () => settings.touchSens, (v) => { settings.touchSens = v; }),
+    choice(N_('Gamepad dead zone'), [0.15, 0.2, 0.3, 0.4].map((v) => ({ id: v, name: Math.round(v * 100) + '%' })), () => settings.deadzone, (v) => { settings.deadzone = v; }),
+    el('p.muted.small', { text: () => tr('Gamepad: stick or D-pad to fly, A fire, B bombs, X roll, Y rockets, Start pause.') }));
 }
 
 function displayTab(body) {
   body.append(
-    choice('Theme', THEMES, () => settings.theme, (v) => { settings.theme = v; }),
-    choice('HUD colour', HUD_COLOURS, () => settings.hudColor, (v) => { settings.hudColor = v; }),
-    choice('Colour filter', FILTERS, () => settings.filter, (v) => { settings.filter = v; }),
-    choice('CRT scanlines', onOff, () => settings.crt, (v) => { settings.crt = v; }),
-    choice('Screen shake', onOff, () => settings.screenShake, (v) => { settings.screenShake = v; }),
-    choice('Effects quality', [{ id: 'high', name: 'High' }, { id: 'medium', name: 'Medium' }, { id: 'low', name: 'Low' }], () => settings.particles, (v) => { settings.particles = v; }),
-    choice('Show FPS', onOff, () => settings.showFps, (v) => { settings.showFps = v; }));
+    choice(N_('Theme'), THEMES, () => settings.theme, (v) => { settings.theme = v; }),
+    choice(N_('HUD colour'), HUD_COLOURS, () => settings.hudColor, (v) => { settings.hudColor = v; }),
+    choice(N_('Colour filter'), FILTERS, () => settings.filter, (v) => { settings.filter = v; }),
+    choice(N_('CRT scanlines'), onOff, () => settings.crt, (v) => { settings.crt = v; }),
+    choice(N_('Screen shake'), onOff, () => settings.screenShake, (v) => { settings.screenShake = v; }),
+    choice(N_('Effects quality'), [{ id: 'high', name: N_('High') }, { id: 'medium', name: N_('Medium') }, { id: 'low', name: N_('Low') }], () => settings.particles, (v) => { settings.particles = v; }),
+    choice(N_('Show FPS'), onOff, () => settings.showFps, (v) => { settings.showFps = v; }));
 }
 
 function audioTab(body) {
   body.append(
-    slider('Master volume', () => settings.master, (v) => { settings.master = v; }),
-    slider('Music volume', () => settings.music, (v) => { settings.music = v; }),
-    slider('Effects volume', () => settings.sfx, (v) => { settings.sfx = v; }),
-    choice('Music', onOff, () => settings.musicOn, (v) => { settings.musicOn = v; }),
-    choice('Sound effects', onOff, () => settings.soundOn, (v) => { settings.soundOn = v; }));
+    slider(N_('Master volume'), () => settings.master, (v) => { settings.master = v; }),
+    slider(N_('Music volume'), () => settings.music, (v) => { settings.music = v; }),
+    slider(N_('Effects volume'), () => settings.sfx, (v) => { settings.sfx = v; }),
+    choice(N_('Music'), onOff, () => settings.musicOn, (v) => { settings.musicOn = v; }),
+    choice(N_('Sound effects'), onOff, () => settings.soundOn, (v) => { settings.soundOn = v; }));
 }
 
 function gameTab(body) {
   body.append(
-    choice('Default difficulty', server.difficulties.map((d) => ({ id: d, name: DIFFICULTIES[d].name })), () => settings.difficulty, (v) => { settings.difficulty = v; }),
-    el('p.muted.small', { text: `Server: v${server.version}${server.offline ? ' (offline)' : ''} · ${server.levels} missions per campaign · top ${server.scoresPerTable} per difficulty.` }));
+    choice(N_('Default difficulty'), server.difficulties.map((d) => ({ id: d, name: DIFFICULTIES[d].name })), () => settings.difficulty, (v) => { settings.difficulty = v; }),
+    el('p.muted.small', { text: () => tr('Server: {version} · {missions} missions per campaign · top {top} per difficulty.', { version: `v${server.version}${server.offline ? ` (${tr('offline')})` : ''}`, missions: server.levels, top: server.scoresPerTable }) }));
 }
 
 // ------------------------------------------------------------------ how to play
 
 function howToScreen(back) {
   const K = (a) => (settings.keys[a] || []).map(keyName).join(' / ') || '—';
-  const DESC = { pow: 'More guns, up to five levels.', repair: 'Restores almost half of your armour.', rocket: 'One more homing rocket salvo.', wing: 'Two wingmen fly with you for a while.', shield: 'Armour plates take most of the damage for 12 s.', life: 'One more plane.', medal: 'Bonus points, worth more each time.' };
-  const pu = el('div.powerups', null, ...Object.entries(POWERUPS).map(([id, p]) => el('div.pu', null, el('i', { style: `--c:${p.color}`, text: p.label }), el('span', null, el('b', { text: p.name }), ' ', DESC[id] || ''))));
+  const DESC = { pow: N_('More guns, up to five levels.'), repair: N_('Restores almost half of your armour.'), rocket: N_('One more homing rocket salvo.'), wing: N_('Two wingmen fly with you for a while.'), shield: N_('Armour plates take most of the damage for 12 s.'), life: N_('One more plane.'), medal: N_('Bonus points, worth more each time.') };
+  const pu = el('div.powerups', null, ...Object.entries(POWERUPS).map(([id, p]) => el('div.pu', null, el('i', { style: `--c:${p.color}`, text: p.label }), el('span', null, el('b', { text: () => tr(p.name) }), ' ', el('span', { text: () => tr(DESC[id] || '') })))));
   show({
     cls: 'dim',
-    el: el('div.panel.wide.howto', null, el('h2', { text: 'How to play' }),
+    el: el('div.panel.wide.howto', null, el('h2', { text: () => tr('How to play') }),
       el('div.cols', null,
         el('div', null,
-          el('h3', { text: 'Controls' }),
-          el('div.kv', null, el('span', { text: 'Fly' }), el('b', { text: `${K('up')} ${K('left')} ${K('down')} ${K('right')}` })),
-          el('div.kv', null, el('span', { text: 'Fire' }), el('b', { text: settings.autoFire ? 'Automatic (or ' + K('fire') + ')' : K('fire') })),
-          el('div.kv', null, el('span', { text: 'Bombs (ground & ships)' }), el('b', { text: K('bomb') })),
-          el('div.kv', null, el('span', { text: 'Evasive roll (dodges bullets)' }), el('b', { text: K('roll') })),
-          el('div.kv', null, el('span', { text: 'Rocket salvo (clears bullets)' }), el('b', { text: K('special') })),
-          el('div.kv', null, el('span', { text: 'Pause' }), el('b', { text: K('pause') + ' / Esc' })),
-          el('p.small', { text: 'Touch: drag anywhere to fly (guns fire while you touch), use the buttons for bombs, roll and rockets.' }),
-          el('h3', { text: 'The campaign' }),
-          el('p.small', { text: `Each campaign has ${LEVELS} missions in four acts. A boss waits at the end of missions 10, 20 and 30, and a megaboss at mission ${LEVELS}. Every mission you win gives your pilot experience (rank), stamina (more armour) and strength (more firepower). Your campaign is saved after each mission.` }),
-          el('p.small', { text: 'Guns hit aircraft. Bombs hit tanks, guns, trucks, trains and ships — watch the target reticle. Destroying a red squadron or a supply target leaves a power-up. Chain kills quickly for a score multiplier.' })),
-        el('div', null, el('h3', { text: 'Power-ups' }), pu)),
-      el('div.row', null, item('Back', () => back(), { cls: 'primary' }))),
+          el('h3', { text: () => tr('Controls') }),
+          el('div.kv', null, el('span', { text: () => tr('Fly') }), el('b', { text: () => `${K('up')} ${K('left')} ${K('down')} ${K('right')}` })),
+          el('div.kv', null, el('span', { text: () => tr('Fire') }), el('b', { text: () => (settings.autoFire ? tr('Automatic (or {keys})', { keys: K('fire') }) : K('fire')) })),
+          el('div.kv', null, el('span', { text: () => tr('Bombs (ground & ships)') }), el('b', { text: K('bomb') })),
+          el('div.kv', null, el('span', { text: () => tr('Evasive roll (dodges bullets)') }), el('b', { text: K('roll') })),
+          el('div.kv', null, el('span', { text: () => tr('Rocket salvo (clears bullets)') }), el('b', { text: K('special') })),
+          el('div.kv', null, el('span', { text: () => tr('Pause') }), el('b', { text: K('pause') + ' / Esc' })),
+          el('p.small', { text: () => tr('Touch: drag anywhere to fly (guns fire while you touch), use the buttons for bombs, roll and rockets.') }),
+          el('h3', { text: () => tr('The campaign') }),
+          el('p.small', { text: () => tr('Each campaign has {n} missions in four acts. A boss waits at the end of missions 10, 20 and 30, and a megaboss at mission {n}. Every mission you win gives your pilot experience (rank), stamina (more armour) and strength (more firepower). Your campaign is saved after each mission.', { n: LEVELS }) }),
+          el('p.small', { text: () => tr('Guns hit aircraft. Bombs hit tanks, guns, trucks, trains and ships — watch the target reticle. Destroying a red squadron or a supply target leaves a power-up. Chain kills quickly for a score multiplier.') })),
+        el('div', null, el('h3', { text: () => tr('Power-ups') }), pu)),
+      el('div.row', null, item(N_('Back'), () => back(), { cls: 'primary' }))),
     back: () => back(),
   });
 }
@@ -964,6 +968,7 @@ function touchWanted() {
 function updateTouch() {
   const on = touchWanted() && game && !game.demo && !screen;
   touchEl.hidden = !on;
+  showFlags(!!screen);
 }
 input.attachTouch(canvas, $$('#touch [data-act]'), renderer);
 canvas.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'mouse') updateTouch(); });
@@ -1013,7 +1018,7 @@ function frame(now) {
   } else {
     input.poll(dt);
   }
-  renderer.draw(game, { settings, hiScore: run ? hiScores[run.difficulty] || 0 : 0, hud: !!game && !game.demo, paused });
+  renderer.draw(game, { settings, hiScore: run ? hiScores[run.difficulty] || 0 : 0, hud: !!game && !game.demo, paused, menu: !!screen });
   if (settings.showFps) {
     const ctx = renderer.ctx;
     ctx.setTransform(renderer.px, 0, 0, renderer.px, 0, 0);
@@ -1038,6 +1043,13 @@ async function boot() {
   settings = Settings.load(server);
   if (!stored) settings.theme = server.theme || settings.theme;
   input.settings = settings;
+  setLang(pickLang(settings.lang));
+  mountFlags((code) => { settings.lang = code; Settings.save(settings); });
+  onLang(() => {
+    if (!screen) return;
+    relabel(screen.root);
+    if (document.activeElement?.closest('#lang-flags')) setFocus($('.focus', screen.root));
+  });
   applySettings();
   try { await document.fonts.load('40px "Black Ops One"'); await document.fonts.load('20px Oswald'); } catch { /* ignore */ }
   resize();

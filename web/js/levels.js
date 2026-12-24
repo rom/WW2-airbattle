@@ -7,6 +7,7 @@
 
 import { CAMPAIGNS, LEVELS } from './data.js';
 import { rng, hash } from './util.js';
+import { N_, t as tr } from './i18n.js';
 
 export { LEVELS };
 
@@ -16,47 +17,47 @@ export const SCROLL_SPEED = 62;
 /** Story acts per campaign: title, biome pool and the biome under the boss. */
 const ACTS = {
   'us-pacific': [
-    { title: 'The Solomons', biomes: ['ocean', 'islands', 'jungle', 'coast'], bossBiome: 'deepsea' },
-    { title: 'Island Hopping', biomes: ['atoll', 'islands', 'ocean', 'harbor'], bossBiome: 'deepsea' },
-    { title: 'The Philippine Sea', biomes: ['jungle', 'coast', 'harbor', 'islands', 'ocean'], bossBiome: 'islands' },
-    { title: 'Home Waters', biomes: ['ocean', 'harbor', 'coast', 'islands'], bossBiome: 'deepsea' },
+    { title: N_('The Solomons'), biomes: ['ocean', 'islands', 'jungle', 'coast'], bossBiome: 'deepsea' },
+    { title: N_('Island Hopping'), biomes: ['atoll', 'islands', 'ocean', 'harbor'], bossBiome: 'deepsea' },
+    { title: N_('The Philippine Sea'), biomes: ['jungle', 'coast', 'harbor', 'islands', 'ocean'], bossBiome: 'islands' },
+    { title: N_('Home Waters'), biomes: ['ocean', 'harbor', 'coast', 'islands'], bossBiome: 'deepsea' },
   ],
   'us-europe': [
-    { title: 'North Africa', biomes: ['desert', 'coast', 'ocean', 'desert'], bossBiome: 'desert' },
-    { title: 'The Channel Coast', biomes: ['coast', 'fields', 'town', 'ocean'], bossBiome: 'town' },
-    { title: 'The Winter Forest', biomes: ['forest', 'snow', 'battlefield', 'town'], bossBiome: 'snow' },
-    { title: 'Into the Reich', biomes: ['town', 'fields', 'mountains', 'battlefield'], bossBiome: 'battlefield' },
+    { title: N_('North Africa'), biomes: ['desert', 'coast', 'ocean', 'desert'], bossBiome: 'desert' },
+    { title: N_('The Channel Coast'), biomes: ['coast', 'fields', 'town', 'ocean'], bossBiome: 'town' },
+    { title: N_('The Winter Forest'), biomes: ['forest', 'snow', 'battlefield', 'town'], bossBiome: 'snow' },
+    { title: N_('Into the Reich'), biomes: ['town', 'fields', 'mountains', 'battlefield'], bossBiome: 'battlefield' },
   ],
   'de-europe': [
-    { title: 'The Channel', biomes: ['coast', 'ocean', 'fields'], bossBiome: 'fields' },
-    { title: 'The Desert War', biomes: ['desert', 'coast', 'ocean'], bossBiome: 'deepsea' },
-    { title: 'The Northern Seas', biomes: ['snow', 'forest', 'coast', 'ocean'], bossBiome: 'deepsea' },
-    { title: 'Defence of the Reich', biomes: ['fields', 'town', 'battlefield', 'mountains'], bossBiome: 'town' },
+    { title: N_('The Channel'), biomes: ['coast', 'ocean', 'fields'], bossBiome: 'fields' },
+    { title: N_('The Desert War'), biomes: ['desert', 'coast', 'ocean'], bossBiome: 'deepsea' },
+    { title: N_('The Northern Seas'), biomes: ['snow', 'forest', 'coast', 'ocean'], bossBiome: 'deepsea' },
+    { title: N_('Defence of the Reich'), biomes: ['fields', 'town', 'battlefield', 'mountains'], bossBiome: 'town' },
   ],
   'jp-pacific': [
-    { title: 'Southern Advance', biomes: ['ocean', 'harbor', 'islands'], bossBiome: 'deepsea' },
-    { title: 'The Coral Atolls', biomes: ['atoll', 'ocean', 'islands'], bossBiome: 'deepsea' },
-    { title: 'The Jungle Islands', biomes: ['jungle', 'coast', 'islands'], bossBiome: 'islands' },
-    { title: 'The Last Fleet', biomes: ['ocean', 'harbor', 'coast'], bossBiome: 'deepsea' },
+    { title: N_('Southern Advance'), biomes: ['ocean', 'harbor', 'islands'], bossBiome: 'deepsea' },
+    { title: N_('The Coral Atolls'), biomes: ['atoll', 'ocean', 'islands'], bossBiome: 'deepsea' },
+    { title: N_('The Jungle Islands'), biomes: ['jungle', 'coast', 'islands'], bossBiome: 'islands' },
+    { title: N_('The Last Fleet'), biomes: ['ocean', 'harbor', 'coast'], bossBiome: 'deepsea' },
   ],
 };
 
-const OP_A = ['Iron', 'Silver', 'Thunder', 'Crimson', 'Steel', 'Midnight', 'Copper', 'Storm', 'Falcon', 'Granite', 'Ember', 'Cobalt',
-  'Lantern', 'Hammer', 'Arrow', 'Raven', 'Tempest', 'Harvest', 'Bastion', 'Comet', 'Anvil', 'Sabre', 'Orchid', 'Talon', 'Glacier', 'Monsoon'];
-const OP_B = ['Gate', 'Tide', 'Spear', 'Wing', 'Crown', 'Reef', 'Bridge', 'Shield', 'Lance', 'Wake', 'Ridge', 'Horizon', 'Fury',
-  'Sentinel', 'Cascade', 'Vanguard', 'Echo', 'Strike', 'Compass', 'Mantle', 'Beacon', 'Rampart', 'Sky', 'Torch'];
+const OP_A = [N_('Iron'), N_('Silver'), N_('Thunder'), N_('Crimson'), N_('Steel'), N_('Midnight'), N_('Copper'), N_('Storm'), N_('Falcon'), N_('Granite'), N_('Ember'), N_('Cobalt'),
+  N_('Lantern'), N_('Hammer'), N_('Arrow'), N_('Raven'), N_('Tempest'), N_('Harvest'), N_('Bastion'), N_('Comet'), N_('Anvil'), N_('Sabre'), N_('Orchid'), N_('Talon'), N_('Glacier'), N_('Monsoon')];
+const OP_B = [N_('Gate'), N_('Tide'), N_('Spear'), N_('Wing'), N_('Crown'), N_('Reef'), N_('Bridge'), N_('Shield'), N_('Lance'), N_('Wake'), N_('Ridge'), N_('Horizon'), N_('Fury'),
+  N_('Sentinel'), N_('Cascade'), N_('Vanguard'), N_('Echo'), N_('Strike'), N_('Compass'), N_('Mantle'), N_('Beacon'), N_('Rampart'), N_('Sky'), N_('Torch')];
 const BOSS_NAMES = {
-  cruiser: 'Heavy cruiser "Kurogumo"', carrier: 'Fleet carrier "Hiryūkaku"', flyingboat: 'Giant flying boat "Umitaka"', superbattleship: 'Super-battleship "Tenshō"',
-  railgun: 'Railway gun "Donnerkeil"', flaktower: 'Flak fortress "Bollwerk"', amerikabomber: 'Six-engine bomber "Fernadler"', landcruiser: 'Land cruiser "Koloss"',
-  fortress: 'Lead bomber "Iron Duchess"', battleship_al: 'Battleship "Resolute"', carrier_al: 'Escort carrier "Vigilant"', skycolossus: 'Eight-engine "Sky Colossus"',
-  cruiser_us: 'Heavy cruiser "Cheyenne"', carrier_us: 'Fleet carrier "Lexford"', superfortress: 'Superfortress "Big Sally"', superbattleship_us: 'Battleship "Thunderer"',
+  cruiser: N_('Heavy cruiser "Kurogumo"'), carrier: N_('Fleet carrier "Hiryūkaku"'), flyingboat: N_('Giant flying boat "Umitaka"'), superbattleship: N_('Super-battleship "Tenshō"'),
+  railgun: N_('Railway gun "Donnerkeil"'), flaktower: N_('Flak fortress "Bollwerk"'), amerikabomber: N_('Six-engine bomber "Fernadler"'), landcruiser: N_('Land cruiser "Koloss"'),
+  fortress: N_('Lead bomber "Iron Duchess"'), battleship_al: N_('Battleship "Resolute"'), carrier_al: N_('Escort carrier "Vigilant"'), skycolossus: N_('Eight-engine "Sky Colossus"'),
+  cruiser_us: N_('Heavy cruiser "Cheyenne"'), carrier_us: N_('Fleet carrier "Lexford"'), superfortress: N_('Superfortress "Big Sally"'), superbattleship_us: N_('Battleship "Thunderer"'),
 };
 
 const MISSIONS = {
-  intercept: { name: 'Intercept', air: 1, ground: 0.12, naval: 0.12, brief: 'Enemy formations inbound. Break them up before they reach the target.' },
-  strike: { name: 'Ground strike', air: 0.55, ground: 1, naval: 0.25, brief: 'Hit the armour, guns and supply lines. Watch the flak.' },
-  naval: { name: 'Naval strike', air: 0.55, ground: 0.25, naval: 1, brief: 'Enemy shipping sighted. Bomb the convoy and its escorts.' },
-  sweep: { name: 'Fighter sweep', air: 1, ground: 0.4, naval: 0.4, brief: 'Clear the sky and strafe anything that moves.' },
+  intercept: { name: N_('Intercept'), air: 1, ground: 0.12, naval: 0.12, brief: N_('Enemy formations inbound. Break them up before they reach the target.') },
+  strike: { name: N_('Ground strike'), air: 0.55, ground: 1, naval: 0.25, brief: N_('Hit the armour, guns and supply lines. Watch the flak.') },
+  naval: { name: N_('Naval strike'), air: 0.55, ground: 0.25, naval: 1, brief: N_('Enemy shipping sighted. Bomb the convoy and its escorts.') },
+  sweep: { name: N_('Fighter sweep'), air: 1, ground: 0.4, naval: 0.4, brief: N_('Clear the sky and strafe anything that moves.') },
 };
 
 const TIMES = ['dawn', 'day', 'day', 'day', 'dusk', 'night'];
@@ -92,9 +93,12 @@ export const WAVES = {
   cruiser: { kind: 'naval', from: 13, w: 3 },
 };
 
+/** The name of a level, such as "Operation Iron Gate", in the current language. */
+export const opName = (L) => tr('Operation {a} {b}', { a: tr(L.op[0]), b: tr(L.op[1]) });
+
 /**
  * Build level n (1..40) of campaign id. Returns a plain object:
- *  { n, campaign, act, actTitle, name, mission, missionName, briefing,
+ *  { n, campaign, act, actTitle, op, mission, missionName, briefing,
  *    time, weather, clouds, theatre, enemy, boss, bossName, megaboss,
  *    length (world units of scrolling before the finale), seed,
  *    terrain: { seed, theatre, segments }, waves: [{ at, type, n, side, seed }] }
@@ -109,7 +113,7 @@ export function buildLevel(id, n) {
   const megaboss = n === LEVELS;
 
   // --- presentation
-  const name = 'Operation ' + r.pick(OP_A) + ' ' + r.pick(OP_B);
+  const op = [r.pick(OP_A), r.pick(OP_B)];
   let time = r.pick(TIMES);
   if (n === 1) time = 'day';
   if (megaboss) time = 'dusk';
@@ -178,11 +182,13 @@ export function buildLevel(id, n) {
 
   const bossName = boss ? BOSS_NAMES[boss] : null;
   const briefing = boss
-    ? `${megaboss ? 'Final mission. ' : ''}Intelligence reports the ${bossName} in the area. ${megaboss ? 'Everything they have left is coming with it. ' : ''}Break through the escort and sink it, or bring it down.`
+    ? megaboss
+      ? N_('Final mission. Intelligence reports the {boss} in the area. Everything they have left is coming with it. Break through the escort and sink it, or bring it down.')
+      : N_('Intelligence reports the {boss} in the area. Break through the escort and sink it, or bring it down.')
     : M.brief;
 
   return {
-    n, campaign: id, act: actIndex + 1, actTitle: act.title, name, mission, missionName: M.name, briefing,
+    n, campaign: id, act: actIndex + 1, actTitle: act.title, op, mission, missionName: M.name, briefing,
     time, weather, clouds: weather === 'clear' ? 0.25 : weather === 'clouds' ? 0.7 : 1,
     theatre: C.theatre, enemy: C.enemy, boss, bossName, megaboss, length, seed,
     terrain: { seed: hash(seed, 'terrain'), theatre: C.theatre, segments },

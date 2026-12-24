@@ -7,6 +7,7 @@
 // textures; fire and sparks use additive blending.
 
 import { TAU, clamp } from './util.js';
+import { t as tr } from './i18n.js';
 
 const TEX = {};
 function makeCanvas(w, h) {
@@ -269,8 +270,9 @@ export class FX {
       ctx.globalAlpha = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
       ctx.font = `${t.size}px ${font}`;
       ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-      ctx.strokeText(t.str, t.x, t.y);
-      ctx.fillStyle = t.col; ctx.fillText(t.str, t.x, t.y);
+      const str = tr(t.str);
+      ctx.strokeText(str, t.x, t.y);
+      ctx.fillStyle = t.col; ctx.fillText(str, t.x, t.y);
     }
     ctx.globalAlpha = 1;
   }

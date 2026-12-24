@@ -6,7 +6,9 @@
 import * as Sprites from './sprites.js';
 import { TEX, initTextures } from './fx.js';
 import { POWERUPS, DIFFICULTIES, RANKS, rankFor } from './data.js';
-import { TAU, clamp, fmt, rng, lerp } from './util.js';
+import { TAU, clamp, fmt, rng, lerp, dec } from './util.js';
+import { opName } from './levels.js';
+import { t as tr } from './i18n.js';
 
 export const WORLD_W = 600;
 export const FONT_D = '"Black Ops One", Impact, "Arial Black", sans-serif';
@@ -552,12 +554,14 @@ export class Renderer {
       ctx.strokeText(s, x, y); ctx.fillStyle = col; ctx.fillText(s, x, y);
     };
     if (!panels) {
-      text('SCORE', 14, 24, 12, accent, 'left', FONT_T);
+      text(tr('SCORE'), 14, 24, 12, accent, 'left', FONT_T);
       text(fmt(run.score), 14, 48, 24);
-      text('HI', W / 2, 24, 12, accent, 'center', FONT_T);
+      text(tr('HI'), W / 2, 24, 12, accent, 'center', FONT_T);
       text(fmt(Math.max(o.hiScore || 0, run.score)), W / 2, 48, 20, '#ddd', 'center');
-      text(`MISSION ${g.n}`, W - 14, 24, 12, accent, 'right', FONT_T);
-      text(`${g.n}/40`, W - 14, 48, 20, '#fff', 'right');
+      // behind a menu the language flags have the corner
+      const rx = W - 14 - (o.menu ? Math.max(0, 84 / this.scale - this.ox / this.scale) : 0);
+      text(tr('MISSION {n}', { n: g.n }), rx, 24, 12, accent, 'right', FONT_T);
+      text(`${g.n}/40`, rx, 48, 20, '#fff', 'right');
       // bottom bar
       this.staminaBar(ctx, 14, H - 26, 170, 12, P, accent);
       for (let i = 0; i < Math.min(run.lives, 6); i++) this.spr(ctx, g.plane.sprite, 22 + i * 26, H - 48, 0, 0.36);
@@ -566,7 +570,7 @@ export class Renderer {
     // combo
     if (g.combo.n > 1 && !panels) {
       const m = (1 + Math.min(g.combo.n - 1, 20) * 0.1).toFixed(1);
-      text(`${g.combo.n} CHAIN  x${m}`, panels ? 14 : 14, panels ? 32 : 72, 14, '#ffb347');
+      text(tr('{n} CHAIN  x{mult}', { n: g.combo.n, mult: dec(m) }), panels ? 14 : 14, panels ? 32 : 72, 14, '#ffb347');
     }
     // level progress
     if (!g.boss) {
@@ -582,7 +586,7 @@ export class Renderer {
       const gr = ctx.createLinearGradient(bx, 0, bx + bw, 0);
       gr.addColorStop(0, '#ff3a2a'); gr.addColorStop(1, '#ffb347');
       ctx.fillStyle = gr; ctx.fillRect(bx, by, bw * k, 8);
-      text(g.L.bossName.toUpperCase(), W / 2, by + 26, 12, '#ffcbb8', 'center', FONT_T);
+      text(tr(g.L.bossName).toUpperCase(), W / 2, by + 26, 12, '#ffcbb8', 'center', FONT_T);
     }
     // banner messages
     if (g.message) {
@@ -592,8 +596,8 @@ export class Renderer {
       ctx.globalAlpha = clamp(a, 0, 1);
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.fillRect(0, H * 0.36 - 44, W, m.sub ? 84 : 64);
-      text(m.text, W / 2, H * 0.36, 38, m.color || accent, 'center');
-      if (m.sub) text(m.sub.toUpperCase(), W / 2, H * 0.36 + 28, 16, '#fff', 'center', FONT_T);
+      text(m.text(), W / 2, H * 0.36, 38, m.color || accent, 'center');
+      if (m.sub) text(m.sub().toUpperCase(), W / 2, H * 0.36 + 28, 16, '#fff', 'center', FONT_T);
       ctx.globalAlpha = 1;
     }
   }
@@ -606,17 +610,17 @@ export class Renderer {
     gr.addColorStop(0, '#fff'); gr.addColorStop(0.3, col); gr.addColorStop(1, col);
     ctx.fillStyle = gr; ctx.fillRect(x, y, w * k, h);
     ctx.font = `10px ${FONT_T}`; ctx.fillStyle = '#000'; ctx.textAlign = 'left';
-    ctx.fillText(`STAMINA ${Math.ceil(P.hp)}/${P.maxHp}`, x + 4, y + h - 2);
+    ctx.fillText(tr('STAMINA {hp}/{max}', { hp: Math.ceil(P.hp), max: P.maxHp }), x + 4, y + h - 2);
     void accent;
   }
 
   weaponPips(ctx, x, y, P, g, accent, right) {
     ctx.textAlign = right ? 'right' : 'left';
     ctx.font = `12px ${FONT_T}`;
-    let s = 'PWR ';
+    let s = tr('PWR') + ' ';
     for (let i = 1; i <= 5; i++) s += i <= P.power ? '■' : '□';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.7)';
-    const lines = [s, `ROCKETS ${P.rockets}   ROLLS ${P.rolls}`];
+    const lines = [s, tr('ROCKETS {rockets}   ROLLS {rolls}', { rockets: P.rockets, rolls: P.rolls })];
     lines.forEach((l, i) => { ctx.strokeText(l, x, y - i * 16); ctx.fillStyle = i ? '#fff' : accent; ctx.fillText(l, x, y - i * 16); });
     void g;
   }
@@ -641,52 +645,52 @@ export class Renderer {
       for (const [rx2, ry] of [[8, 28], [w - 8, 28], [8, this.cssH - 28], [w - 8, this.cssH - 28]]) { ctx.beginPath(); ctx.arc(x + rx2, ry, 2.5, 0, TAU); ctx.fill(); }
     };
     panel(lx); panel(rx);
-    const t = (s, x, y, size, col = '#fff', font = FONT_D, align = 'left') => { ctx.font = `${size * k}px ${font}`; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(s, x, y); };
+    const put = (s, x, y, size, col = '#fff', font = FONT_D, align = 'left') => { ctx.font = `${size * k}px ${font}`; ctx.textAlign = align; ctx.fillStyle = col; ctx.fillText(s, x, y); };
     let y = 60 * k;
     const L = lx + 20;
-    t('SCORE', L, y, 14, accent, FONT_T); y += 34 * k;
-    t(fmt(run.score), L, y, 28); y += 36 * k;
-    t('HI-SCORE', L, y, 14, accent, FONT_T); y += 28 * k;
-    t(fmt(Math.max(o.hiScore || 0, run.score)), L, y, 20, '#ccc'); y += 44 * k;
-    t(`MISSION ${g.n} / 40`, L, y, 16, accent, FONT_T); y += 26 * k;
-    t(g.L.name.toUpperCase(), L, y, 13, '#fff', FONT_T); y += 22 * k;
-    t(`${g.L.actTitle} · ${g.L.missionName}`, L, y, 12, '#aaa', FONT_T); y += 22 * k;
-    t(`${DIFFICULTIES[g.diffId].name}`, L, y, 12, DIFFICULTIES[g.diffId].color, FONT_T); y += 40 * k;
+    put(tr('SCORE'), L, y, 14, accent, FONT_T); y += 34 * k;
+    put(fmt(run.score), L, y, 28); y += 36 * k;
+    put(tr('HI-SCORE'), L, y, 14, accent, FONT_T); y += 28 * k;
+    put(fmt(Math.max(o.hiScore || 0, run.score)), L, y, 20, '#ccc'); y += 44 * k;
+    put(tr('MISSION {n} / {max}', { n: g.n, max: 40 }), L, y, 16, accent, FONT_T); y += 26 * k;
+    put(opName(g.L).toUpperCase(), L, y, 13, '#fff', FONT_T); y += 22 * k;
+    put(`${tr(g.L.actTitle)} · ${tr(g.L.missionName)}`, L, y, 12, '#aaa', FONT_T); y += 22 * k;
+    put(tr(DIFFICULTIES[g.diffId].name), L, y, 12, DIFFICULTIES[g.diffId].color, FONT_T); y += 40 * k;
     // lives
-    t('PLANES', L, y, 14, accent, FONT_T); y += 12 * k;
+    put(tr('PLANES'), L, y, 14, accent, FONT_T); y += 12 * k;
     for (let i = 0; i < Math.min(run.lives, 9); i++) {
       ctx.save(); ctx.translate(L + 18 * k + i * 34 * k, y + 22 * k); ctx.scale(k, k);
       Sprites.draw(ctx, g.plane.sprite, 0, 0, 0, 0.5); ctx.restore();
     }
     y += 60 * k;
-    if (g.combo.n > 1) t(`CHAIN ${g.combo.n}  x${(1 + Math.min(g.combo.n - 1, 20) * 0.1).toFixed(1)}`, L, y, 16, '#ffb347');
+    if (g.combo.n > 1) put(tr('CHAIN {n}  x{mult}', { n: g.combo.n, mult: dec((1 + Math.min(g.combo.n - 1, 20) * 0.1).toFixed(1)) }), L, y, 16, '#ffb347');
 
     // right panel: pilot
     y = 60 * k;
     const R = rx + 20, bw = w - 40;
     const ri = rankFor(run.xp);
-    t('PILOT', R, y, 14, accent, FONT_T); y += 28 * k;
-    t(run.pilot || 'PILOT', R, y, 20); y += 24 * k;
-    t(RANKS[ri].name.toUpperCase(), R, y, 13, '#ccc', FONT_T); y += 26 * k;
+    put(tr('PILOT'), R, y, 14, accent, FONT_T); y += 28 * k;
+    put(run.pilot || tr('PILOT'), R, y, 20); y += 24 * k;
+    put(tr(RANKS[ri].name).toUpperCase(), R, y, 13, '#ccc', FONT_T); y += 26 * k;
     const bar = (label, val, max, col) => {
-      t(label, R, y, 12, '#bbb', FONT_T);
+      put(label, R, y, 12, '#bbb', FONT_T);
       ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(R, y + 6 * k, bw, 10 * k);
       ctx.fillStyle = col; ctx.fillRect(R, y + 6 * k, bw * clamp(val / max, 0, 1), 10 * k);
       y += 36 * k;
     };
     const next = RANKS[Math.min(ri + 1, RANKS.length - 1)].xp;
     bar(`XP ${fmt(run.xp)}${ri < RANKS.length - 1 ? ' / ' + fmt(next) : ''}`, run.xp - RANKS[ri].xp, Math.max(1, next - RANKS[ri].xp), '#59c7ff');
-    bar(`STAMINA ${Math.ceil(P.hp)} / ${P.maxHp}`, P.hp, P.maxHp, P.hp > P.maxHp * 0.5 ? '#4ee38a' : P.hp > P.maxHp * 0.25 ? '#ffcf3a' : '#ff4a3a');
-    bar(`STRENGTH ${Math.round(run.strength * 100)}%`, run.strength - 0.5, 2.5, '#ff8a4a');
+    bar(tr('STAMINA {hp} / {max}', { hp: Math.ceil(P.hp), max: P.maxHp }), P.hp, P.maxHp, P.hp > P.maxHp * 0.5 ? '#4ee38a' : P.hp > P.maxHp * 0.25 ? '#ffcf3a' : '#ff4a3a');
+    bar(tr('STRENGTH {n}%', { n: Math.round(run.strength * 100) }), run.strength - 0.5, 2.5, '#ff8a4a');
     y += 10 * k;
-    t('WEAPONS', R, y, 14, accent, FONT_T); y += 28 * k;
+    put(tr('WEAPONS'), R, y, 14, accent, FONT_T); y += 28 * k;
     let s = '';
     for (let i = 1; i <= 5; i++) s += i <= P.power ? '■' : '□';
-    t(`POWER ${s}`, R, y, 14, '#fff', FONT_T); y += 24 * k;
-    t(`ROCKETS ${P.rockets}`, R, y, 14, '#ff6a3d', FONT_T); y += 24 * k;
-    t(`ROLLS ${P.rolls}`, R, y, 14, '#b8d8ff', FONT_T); y += 24 * k;
-    if (g.wingmen.length) { t(`WINGMEN ${Math.ceil(g.wingmen[0].t)}s`, R, y, 14, '#59c7ff', FONT_T); y += 24 * k; }
-    if (P.shieldT > 0) { t(`ARMOUR ${Math.ceil(P.shieldT)}s`, R, y, 14, '#b88cff', FONT_T); y += 24 * k; }
+    put(tr('POWER {level}', { level: s }), R, y, 14, '#fff', FONT_T); y += 24 * k;
+    put(tr('ROCKETS {n}', { n: P.rockets }), R, y, 14, '#ff6a3d', FONT_T); y += 24 * k;
+    put(tr('ROLLS {n}', { n: P.rolls }), R, y, 14, '#b8d8ff', FONT_T); y += 24 * k;
+    if (g.wingmen.length) { put(tr('WINGMEN {s}s', { s: Math.ceil(g.wingmen[0].t) }), R, y, 14, '#59c7ff', FONT_T); y += 24 * k; }
+    if (P.shieldT > 0) { put(tr('ARMOUR {s}s', { s: Math.ceil(P.shieldT) }), R, y, 14, '#b88cff', FONT_T); y += 24 * k; }
   }
 }
 

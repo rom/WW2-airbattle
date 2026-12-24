@@ -2,6 +2,8 @@
 // tables and pilot ranks. Everything here is plain data; behaviour lives in
 // game.js, drawing in sprites.js.
 
+import { N_ } from './i18n.js';
+
 /** Difficulty ids in order (the server has the same list, see config.go). */
 export const DIFFICULTY_IDS = ['supereasy', 'easy', 'normal', 'hard', 'superhard', 'insane'];
 
@@ -17,27 +19,27 @@ export const DIFFICULTY_IDS = ['supereasy', 'easy', 'normal', 'hard', 'superhard
  *  score        score multiplier
  */
 export const DIFFICULTIES = {
-  supereasy: { name: 'Super Easy', blurb: 'A training flight. Slow bullets, tough plane, unlimited continues.', enemyHp: 0.55, fire: 0.35, bullet: 0.5, damage: 0.35, density: 0.6, aim: 0.0, lives: 5, continues: Infinity, score: 0.5, color: '#6ee7a8' },
-  easy: { name: 'Easy', blurb: 'Fewer enemies and gentle fire. Good for learning the campaign.', enemyHp: 0.75, fire: 0.55, bullet: 0.65, damage: 0.6, density: 0.8, aim: 0.15, lives: 4, continues: 9, score: 0.75, color: '#9be76e' },
-  normal: { name: 'Normal', blurb: 'The intended experience: enemies lead their shots.', enemyHp: 1, fire: 1.1, bullet: 1, damage: 1, density: 1, aim: 0.55, lives: 3, continues: 5, score: 1, color: '#ffd23f' },
-  hard: { name: 'Hard', blurb: 'Sharp shooting, tougher enemies. Bring your best.', enemyHp: 1.3, fire: 1.5, bullet: 1.12, damage: 1.4, density: 1.15, aim: 0.8, lives: 3, continues: 3, score: 1.5, color: '#ff9f43' },
-  superhard: { name: 'Super Hard', blurb: 'Dense flak, fast bullets, few continues.', enemyHp: 1.65, fire: 1.95, bullet: 1.25, damage: 1.8, density: 1.3, aim: 0.95, lives: 2, continues: 2, score: 2, color: '#ff5f5f' },
-  insane: { name: 'Insane', blurb: 'One life. No continues. The whole sky wants you dead.', enemyHp: 2.2, fire: 2.6, bullet: 1.4, damage: 2.5, density: 1.5, aim: 1.0, lives: 1, continues: 0, score: 3, color: '#ff2fd0' },
+  supereasy: { name: N_('Super Easy'), blurb: N_('A training flight. Slow bullets, tough plane, unlimited continues.'), enemyHp: 0.55, fire: 0.35, bullet: 0.5, damage: 0.35, density: 0.6, aim: 0.0, lives: 5, continues: Infinity, score: 0.5, color: '#6ee7a8' },
+  easy: { name: N_('Easy'), blurb: N_('Fewer enemies and gentle fire. Good for learning the campaign.'), enemyHp: 0.75, fire: 0.55, bullet: 0.65, damage: 0.6, density: 0.8, aim: 0.15, lives: 4, continues: 9, score: 0.75, color: '#9be76e' },
+  normal: { name: N_('Normal'), blurb: N_('The intended experience: enemies lead their shots.'), enemyHp: 1, fire: 1.1, bullet: 1, damage: 1, density: 1, aim: 0.55, lives: 3, continues: 5, score: 1, color: '#ffd23f' },
+  hard: { name: N_('Hard'), blurb: N_('Sharp shooting, tougher enemies. Bring your best.'), enemyHp: 1.3, fire: 1.5, bullet: 1.12, damage: 1.4, density: 1.15, aim: 0.8, lives: 3, continues: 3, score: 1.5, color: '#ff9f43' },
+  superhard: { name: N_('Super Hard'), blurb: N_('Dense flak, fast bullets, few continues.'), enemyHp: 1.65, fire: 1.95, bullet: 1.25, damage: 1.8, density: 1.3, aim: 0.95, lives: 2, continues: 2, score: 2, color: '#ff5f5f' },
+  insane: { name: N_('Insane'), blurb: N_('One life. No continues. The whole sky wants you dead.'), enemyHp: 2.2, fire: 2.6, bullet: 1.4, damage: 2.5, density: 1.5, aim: 1.0, lives: 1, continues: 0, score: 3, color: '#ff2fd0' },
 };
 
 /** Pilot ranks, by experience points (the server keeps the same list). */
 export const RANKS = [
-  { name: 'Cadet', xp: 0 },
-  { name: 'Pilot Officer', xp: 400 },
-  { name: 'Flying Officer', xp: 1200 },
-  { name: 'Flight Lieutenant', xp: 2600 },
-  { name: 'Squadron Leader', xp: 4800 },
-  { name: 'Wing Commander', xp: 8000 },
-  { name: 'Group Captain', xp: 12500 },
-  { name: 'Air Commodore', xp: 18500 },
-  { name: 'Ace', xp: 26000 },
-  { name: 'Double Ace', xp: 36000 },
-  { name: 'Legend', xp: 50000 },
+  { name: N_('Cadet'), xp: 0 },
+  { name: N_('Pilot Officer'), xp: 400 },
+  { name: N_('Flying Officer'), xp: 1200 },
+  { name: N_('Flight Lieutenant'), xp: 2600 },
+  { name: N_('Squadron Leader'), xp: 4800 },
+  { name: N_('Wing Commander'), xp: 8000 },
+  { name: N_('Group Captain'), xp: 12500 },
+  { name: N_('Air Commodore'), xp: 18500 },
+  { name: N_('Ace'), xp: 26000 },
+  { name: N_('Double Ace'), xp: 36000 },
+  { name: N_('Legend'), xp: 50000 },
 ];
 export function rankFor(xp) {
   let i = 0;
@@ -47,39 +49,39 @@ export function rankFor(xp) {
 
 /** The three sides a player can join. */
 export const SIDES = {
-  us: { id: 'us', name: 'United States', short: 'USA', motto: 'Army Air Forces', color: '#4f7cff', accent: '#ffffff', insignia: 'us', theatres: ['pacific', 'europe'] },
-  de: { id: 'de', name: 'Germany', short: 'GER', motto: 'Luftwaffe', color: '#9aa3ab', accent: '#f2d03b', insignia: 'de', theatres: ['europe'] },
-  jp: { id: 'jp', name: 'Japan', short: 'JPN', motto: 'Imperial Navy Air Service', color: '#e84a4a', accent: '#ffffff', insignia: 'jp', theatres: ['pacific'] },
+  us: { id: 'us', name: N_('United States'), short: 'USA', motto: N_('Army Air Forces'), color: '#4f7cff', accent: '#ffffff', insignia: 'us', theatres: ['pacific', 'europe'] },
+  de: { id: 'de', name: N_('Germany'), short: 'GER', motto: N_('Luftwaffe'), color: '#9aa3ab', accent: '#f2d03b', insignia: 'de', theatres: ['europe'] },
+  jp: { id: 'jp', name: N_('Japan'), short: 'JPN', motto: N_('Imperial Navy Air Service'), color: '#e84a4a', accent: '#ffffff', insignia: 'jp', theatres: ['pacific'] },
 };
 
 export const THEATRES = {
-  pacific: { id: 'pacific', name: 'Pacific Theatre', blurb: 'Blue water, coral atolls, jungle islands and carrier task forces.' },
-  europe: { id: 'europe', name: 'European Theatre', blurb: 'Patchwork fields, rivers, towns, the Alps, the Channel and the desert.' },
+  pacific: { id: 'pacific', name: N_('Pacific Theatre'), blurb: 'Blue water, coral atolls, jungle islands and carrier task forces.' },
+  europe: { id: 'europe', name: N_('European Theatre'), blurb: 'Patchwork fields, rivers, towns, the Alps, the Channel and the desert.' },
 };
 
 /** Player aircraft. Stats are relative: 1 = average. */
 export const PLANES = {
   p38: {
     id: 'p38', name: 'P-38 Lightning', side: 'us', sprite: 'p38',
-    blurb: 'Twin engines, twin booms and a nose full of guns. Concentrated, hard-hitting fire.',
+    blurb: N_('Twin engines, twin booms and a nose full of guns. Concentrated, hard-hitting fire.'),
     speed: 1.0, hp: 115, damage: 1.15, fireRate: 1.0, spread: 0.6, rollCooldown: 1.0, bombPower: 1.15,
     guns: [[-4, -26], [4, -26], [-2, -28], [2, -28]], cannon: [0, -30],
   },
   p51: {
     id: 'p51', name: 'P-51 Mustang', side: 'us', sprite: 'p51',
-    blurb: 'Fast and long-legged. Six wing guns give a wide cone of fire.',
+    blurb: N_('Fast and long-legged. Six wing guns give a wide cone of fire.'),
     speed: 1.12, hp: 100, damage: 1.0, fireRate: 1.1, spread: 1.25, rollCooldown: 0.9, bombPower: 1.0,
     guns: [[-14, -6], [14, -6], [-17, -5], [17, -5], [-20, -4], [20, -4]], cannon: null,
   },
   bf109: {
     id: 'bf109', name: 'Bf 109', side: 'de', sprite: 'bf109',
-    blurb: 'Climbs like a rocket. A hub cannon backs up the cowl machine guns.',
+    blurb: N_('Climbs like a rocket. A hub cannon backs up the cowl machine guns.'),
     speed: 1.06, hp: 95, damage: 1.1, fireRate: 1.05, spread: 0.9, rollCooldown: 0.9, bombPower: 1.0,
     guns: [[-3, -22], [3, -22]], cannon: [0, -26],
   },
   zero: {
     id: 'zero', name: 'A6M Zero', side: 'jp', sprite: 'zero',
-    blurb: 'The most agile fighter in the sky. Light armour, deadly 20 mm wing cannon.',
+    blurb: N_('The most agile fighter in the sky. Light armour, deadly 20 mm wing cannon.'),
     speed: 1.18, hp: 85, damage: 1.05, fireRate: 1.0, spread: 1.0, rollCooldown: 0.7, bombPower: 0.95,
     guns: [[-3, -20], [3, -20], [-15, -4], [15, -4]], cannon: null,
   },
@@ -152,25 +154,25 @@ export const UNITS = {
 export const CAMPAIGNS = {
   'us-pacific': {
     id: 'us-pacific', side: 'us', theatre: 'pacific', plane: 'p38', enemy: 'jp',
-    name: 'Lightning over the Coral Sea', short: 'US · Pacific',
+    name: N_('Lightning over the Coral Sea'), short: N_('US · Pacific'),
     blurb: 'Fly the P-38 from island airstrips against the Imperial fleet, from the Solomons to the home waters.',
     bosses: { 10: 'cruiser', 20: 'carrier', 30: 'flyingboat', 40: 'superbattleship' },
   },
   'us-europe': {
     id: 'us-europe', side: 'us', theatre: 'europe', plane: 'p51', enemy: 'de',
-    name: 'Mustangs over the Reich', short: 'US · Europe',
+    name: N_('Mustangs over the Reich'), short: N_('US · Europe'),
     blurb: 'Escort the bombers and strafe the rails in the P-51, from the Channel coast to the heart of Germany.',
     bosses: { 10: 'railgun', 20: 'flaktower', 30: 'amerikabomber', 40: 'landcruiser' },
   },
   'de-europe': {
     id: 'de-europe', side: 'de', theatre: 'europe', plane: 'bf109', enemy: 'al',
-    name: 'Defence of the Reich', short: 'Germany · Europe',
+    name: N_('Defence of the Reich'), short: N_('Germany · Europe'),
     blurb: 'Climb in the Bf 109 against fighter sweeps, bomber streams and invasion fleets.',
     bosses: { 10: 'fortress', 20: 'battleship_al', 30: 'carrier_al', 40: 'skycolossus' },
   },
   'jp-pacific': {
     id: 'jp-pacific', side: 'jp', theatre: 'pacific', plane: 'zero', enemy: 'usn',
-    name: 'Wings of the Rising Sun', short: 'Japan · Pacific',
+    name: N_('Wings of the Rising Sun'), short: N_('Japan · Pacific'),
     blurb: 'Take the Zero against carrier strikes, PT boats and the bomber offensive across the ocean.',
     bosses: { 10: 'cruiser_us', 20: 'carrier_us', 30: 'superfortress', 40: 'superbattleship_us' },
   },
@@ -180,11 +182,11 @@ export const LEVELS = 40;
 
 /** Power-up kinds and their look. */
 export const POWERUPS = {
-  pow: { label: 'POW', color: '#ffcf3a', name: 'Weapon upgrade' },
-  repair: { label: '+', color: '#4ee38a', name: 'Field repair' },
-  rocket: { label: 'R', color: '#ff6a3d', name: 'Rocket salvo' },
-  wing: { label: 'W', color: '#59c7ff', name: 'Wingmen' },
-  shield: { label: 'S', color: '#b88cff', name: 'Armour plating' },
-  life: { label: '1UP', color: '#ff5fb8', name: 'Extra plane' },
-  medal: { label: '★', color: '#ffe680', name: 'Medal' },
+  pow: { label: 'POW', color: '#ffcf3a', name: N_('Weapon upgrade') },
+  repair: { label: '+', color: '#4ee38a', name: N_('Field repair') },
+  rocket: { label: 'R', color: '#ff6a3d', name: N_('Rocket salvo') },
+  wing: { label: 'W', color: '#59c7ff', name: N_('Wingmen') },
+  shield: { label: 'S', color: '#b88cff', name: N_('Armour plating') },
+  life: { label: '1UP', color: '#ff5fb8', name: N_('Extra plane') },
+  medal: { label: '★', color: '#ffe680', name: N_('Medal') },
 };

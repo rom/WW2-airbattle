@@ -17,6 +17,8 @@ import { FX } from './fx.js';
 import { bossDef, BOSS_WEAPONS } from './bosses.js';
 import * as Sprites from './sprites.js';
 import { rng, clamp, lerp, TAU, Path, angleTo, angDiff, turnTo, dist2 } from './util.js';
+import { opName } from './levels.js';
+import { t as tr, N_ } from './i18n.js';
 
 const PLAYER_R = 7; // the player's hit box is deliberately small
 const BULLET_SPEED = 950;
@@ -89,6 +91,7 @@ export class Game {
   gyOf(y) { return this.scroll + this.H - y; }
   waterAt(x, y) { return this.terrain.isWater(x, this.gyOf(y)); }
 
+  /** A banner. text and sub are functions, read each time it is drawn. */
   message_(text, sub, t = 2.5, color) { this.message = { text, sub, t, life: t, color }; }
 
   sfx(name, x, vol = 1) {
@@ -147,7 +150,7 @@ export class Game {
     const P = this.player;
     switch (this.phase) {
       case 'intro':
-        if (this.phaseT < 0.05 && !this.demo) this.message_(`MISSION ${this.n}`, this.L.name, 3);
+        if (this.phaseT < 0.05 && !this.demo) this.message_(() => tr('MISSION {n}', { n: this.n }), () => opName(this.L), 3);
         if (this.phaseT > 2.2) { this.phase = 'play'; this.phaseT = 0; }
         break;
       case 'play': {
@@ -163,7 +166,7 @@ export class Game {
         break;
       }
       case 'warning':
-        if (this.phaseT < 0.05 && !this.demo) this.message_('WARNING', this.L.bossName, 3, '#ff4a3a');
+        if (this.phaseT < 0.05 && !this.demo) this.message_(() => tr('WARNING'), () => tr(this.L.bossName), 3, '#ff4a3a');
         if (this.phaseT > 3) { this.spawnBoss(); this.phase = 'boss'; this.phaseT = 0; }
         break;
       case 'boss':
@@ -186,7 +189,7 @@ export class Game {
   levelClear() {
     if (this.phase === 'clear') return;
     this.phase = 'clear'; this.phaseT = 0;
-    if (!this.demo) { this.message_('MISSION COMPLETE', this.L.name, 3.2, '#7dff9a'); this.sfx('levelClear'); }
+    if (!this.demo) { this.message_(() => tr('MISSION COMPLETE'), () => opName(this.L), 3.2, '#7dff9a'); this.sfx('levelClear'); }
     // enemy bullets fizzle
     for (const b of this.eb) this.fx.hit(b.x, b.y, 1);
     this.eb.length = 0; this.flaks.length = 0;
@@ -898,7 +901,7 @@ export class Game {
     // drops
     if (u.group) {
       u.group.killed++; u.group.x = u.x; u.group.y = u.y;
-      if (u.group.killed >= u.group.n) { this.dropPickup(u.x, u.y, this.r.chance(0.3) ? 'pow' : null); this.fx.text(u.x, u.y - 30, 'SQUADRON BONUS', '#ff7a6a', 16); this.addScore(1500, null, null, false); }
+      if (u.group.killed >= u.group.n) { this.dropPickup(u.x, u.y, this.r.chance(0.3) ? 'pow' : null); this.fx.text(u.x, u.y - 30, N_('SQUADRON BONUS'), '#ff7a6a', 16); this.addScore(1500, null, null, false); }
     } else if (u.drops) this.dropPickup(u.x, u.y);
     else if (this.r.chance(0.035)) this.dropPickup(u.x, u.y, 'medal');
     if (!this.demo && !collision) this.emit('kill', u);
@@ -945,16 +948,16 @@ export class Game {
     const name = POWERUPS[k.type].name;
     switch (k.type) {
       case 'pow':
-        if (P.power < 5) { P.power++; this.run.power = P.power; this.fx.text(P.x, P.y - 40, 'POWER UP', '#ffcf3a', 16); }
+        if (P.power < 5) { P.power++; this.run.power = P.power; this.fx.text(P.x, P.y - 40, N_('POWER UP'), '#ffcf3a', 16); }
         else this.addScore(2000, P.x, P.y - 40);
         this.sfx('powerup', P.x); break;
-      case 'repair': P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.45); this.fx.text(P.x, P.y - 40, 'REPAIRED', '#4ee38a', 16); this.sfx('repair', P.x); break;
-      case 'rocket': P.rockets = Math.min(9, P.rockets + 1); this.run.rockets = P.rockets; this.fx.text(P.x, P.y - 40, '+1 ROCKETS', '#ff6a3d', 16); this.sfx('powerup', P.x); break;
+      case 'repair': P.hp = Math.min(P.maxHp, P.hp + P.maxHp * 0.45); this.fx.text(P.x, P.y - 40, N_('REPAIRED'), '#4ee38a', 16); this.sfx('repair', P.x); break;
+      case 'rocket': P.rockets = Math.min(9, P.rockets + 1); this.run.rockets = P.rockets; this.fx.text(P.x, P.y - 40, N_('+1 ROCKETS'), '#ff6a3d', 16); this.sfx('powerup', P.x); break;
       case 'wing':
         this.wingmen = [-1, 1].map((side) => ({ side, x: P.x + side * 120, y: P.y + 120, t: 25, hp: 3 }));
-        this.fx.text(P.x, P.y - 40, 'WINGMEN', '#59c7ff', 16); this.sfx('powerup', P.x); break;
-      case 'shield': P.shieldT = 12; this.fx.text(P.x, P.y - 40, 'ARMOUR', '#b88cff', 16); this.sfx('powerup', P.x); break;
-      case 'life': this.run.lives = Math.min(9, this.run.lives + 1); this.fx.text(P.x, P.y - 40, '1UP', '#ff5fb8', 18); this.sfx('extraLife', P.x); break;
+        this.fx.text(P.x, P.y - 40, N_('WINGMEN'), '#59c7ff', 16); this.sfx('powerup', P.x); break;
+      case 'shield': P.shieldT = 12; this.fx.text(P.x, P.y - 40, N_('ARMOUR'), '#b88cff', 16); this.sfx('powerup', P.x); break;
+      case 'life': this.run.lives = Math.min(9, this.run.lives + 1); this.fx.text(P.x, P.y - 40, N_('1UP'), '#ff5fb8', 18); this.sfx('extraLife', P.x); break;
       case 'medal': this.stats.medals++; this.addScore(500 + 250 * Math.min(8, this.stats.medals), P.x, P.y - 40); this.sfx('medal', P.x); break;
     }
     this.emit('pickup', { type: k.type, name });
@@ -1165,7 +1168,7 @@ export class Game {
     const down = others.filter((q) => q.dead).length;
     if (!B.coreOpen && down >= Math.ceil(others.length * 0.6)) {
       B.coreOpen = true; B.phase = 2;
-      this.message_('CORE EXPOSED', 'Hit the weak point!', 2, '#ffcf3a');
+      this.message_(() => tr('CORE EXPOSED'), () => tr('Hit the weak point!'), 2, '#ffcf3a');
       this.sfx('alarm', B.x, 0.5);
     }
     if (p.core) this.killBoss();
@@ -1213,7 +1216,7 @@ export class Game {
     // the core gets angrier
     const coreP = B.parts.find((p) => p.core);
     if (B.def.mega && B.coreOpen && coreP && coreP.hp < coreP.maxHp * 0.5 && B.phase < 3) {
-      B.phase = 3; this.message_('FINAL FURY', null, 1.8, '#ff4a3a'); this.sfx('alarm');
+      B.phase = 3; this.message_(() => tr('FINAL FURY'), null, 1.8, '#ff4a3a'); this.sfx('alarm');
     }
     const rage = B.phase === 3 ? 1.6 : B.phase === 2 ? 1.25 : 1;
     if (B.y < 0 || P.alive === false || this.phase !== 'boss') return;

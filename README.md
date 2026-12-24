@@ -34,6 +34,8 @@ binary.
 * **Settings**: rebindable keys, gamepads, touch controls, seven themes,
   HUD colours, colour filters, CRT scanlines, audio volumes.
 * **Responsive**: phones, tablets, desktops and 4K TVs.
+* **English and Swedish**: follows the browser, or pick a flag in the top
+  right corner.
 * Works standalone or in the
   [arcade launcher](https://github.com/rom/arcadelauncher).
 
