@@ -262,3 +262,13 @@ table.scores tr.me td { background: color-mix(in srgb, var(--accent) 25%, transp
   .card.theatre canvas.plane { width: calc(var(--u) * 5) !important; height: calc(var(--u) * 5) !important; }
 }
 @media (prefers-reduced-motion: reduce) { .press, .progress i.cur, table.scores tr.me td, .key.wait { animation: none; } }
+
+/* language flags (flags.css) in the top right corner */
+@media (max-width: 900px) {
+  .screen { padding-top: calc(52px + env(safe-area-inset-top, 0px)); }
+  .panel { max-height: 100%; }
+}
+@media (max-height: 480px) {
+  .screen { padding-top: calc(var(--u) * 0.8); }
+  .panel, .panel.wide, .select { max-width: calc(100vw - 200px); }
+}

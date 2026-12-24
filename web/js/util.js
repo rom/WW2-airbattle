@@ -1,6 +1,8 @@
 // Small helpers shared by every module: seeded random numbers, maths,
 // easing, splines and DOM construction.
 
+import { lang } from './i18n.js';
+
 /** mulberry32: a tiny, fast, seedable PRNG. Returns a function -> [0,1). */
 export function rng(seed) {
   let a = seed >>> 0;
@@ -157,7 +159,11 @@ export function mix(h1, h2, t) {
 
 // --- DOM -------------------------------------------------------------------------
 
-/** el('div', {class:'x', text:'hi', onclick: fn, dataset:{...}}, ...children) */
+/**
+ * el('div', {class:'x', text:'hi', onclick: fn, dataset:{...}}, ...children)
+ * A text or attribute given as a function is read again by relabel(), after a
+ * language change.
+ */
 export function el(tag, props = {}, ...kids) {
   // "div.a.b#id" shorthand
   const m = tag.match(/^[a-z0-9-]+/i);
@@ -167,7 +173,8 @@ export function el(tag, props = {}, ...kids) {
   }
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
-    if (k === 'class') n.className += (n.className ? ' ' : '') + v;
+    if (typeof v === 'function' && !k.startsWith('on')) { (n.liveAttrs ||= []).push([k, v]); showLive(n); }
+    else if (k === 'class') n.className += (n.className ? ' ' : '') + v;
     else if (k === 'text') n.textContent = v;
     else if (k === 'dataset') Object.assign(n.dataset, v);
     else if (k === 'style') { if (typeof v === 'string') n.style.cssText = v; else Object.assign(n.style, v); }
@@ -180,6 +187,18 @@ export function el(tag, props = {}, ...kids) {
 }
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+function showLive(n) {
+  for (const [k, fn] of n.liveAttrs || []) if (k === 'text') n.textContent = fn(); else n.setAttribute(k, fn());
+}
+/** Show the live texts of an element and everything in it again. */
+export function relabel(root) {
+  showLive(root);
+  for (const n of $$('*', root)) showLive(n);
+}
+
+/** A number with decimals as written in the current language. */
+export const dec = (v) => (lang() === 'sv' ? String(v).replace('.', ',') : String(v));
 
 /** Format a score with thin spaces as thousand separators. */
 export function fmt(n) {
